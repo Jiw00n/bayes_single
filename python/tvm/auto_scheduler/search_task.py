@@ -516,6 +516,7 @@ class SearchTask(Object):
             raise RuntimeError(
                 f"Cannot find any valid schedule for {self.workload_key} in file {log_file}"
             )
+        # breakpoint()
 
         sch, args = self.compute_dag.apply_steps_from_state(
             inp.state, layout_rewrite_option or self.layout_rewrite_option

@@ -19,8 +19,7 @@ from tvm.relay.testing.init import create_workload
 from tvm.contrib import graph_executor
 from tvm.relay.build_module import bind_params_by_name
 from tvm.relay import transform
-from datetime import datetime
-
+from tvm.relay.backend import te_compiler
 
 # os.environ["TVM_LOG_DEBUG"] = "relay/backend/te_compiler.cc=1"
 # os.environ["TVM_LOG_DEBUG"] = "DEFAULT=0,relay/backend/te_compiler.cc=1"
@@ -111,13 +110,13 @@ def get_mod(network_name, batch_size, layout, inner=False, dtype="float32"):
 
     if network_name.startswith("tiny_conv"):
         layer_n = int(network_name.split("_")[-1])
-        net = relay.testing.resnet.tiny_convnet_nhwc(layer_n=layer_n)        # input shape까지 relay에 이미 정의됨
+        net = testing.resnet.tiny_convnet_nhwc(layer_n=layer_n)        # input shape까지 relay에 이미 정의됨
         mod, params = create_workload(net, inner)
         input_shape = (batch_size, 32, 32, 3)
         output_shape = (batch_size, 10)
 
     elif network_name.startswith("tiny_res"):
-        net = relay.testing.resnet.tiny_resnet_nhwc()
+        net = testing.resnet.tiny_resnet_nhwc()
         mod, params = create_workload(net, inner)
         input_shape = (batch_size, 32, 32, 3)
         output_shape = (batch_size, 10)
@@ -132,7 +131,12 @@ def get_mod(network_name, batch_size, layout, inner=False, dtype="float32"):
 
 
     def basic_convert(mod, params):
+        func = mod["main"]
+        # func_bound = bind_params_by_name(func, params)
+        # mod = tvm.IRModule.from_expr(func_bound)
         mod = relay.transform.SimplifyInference()(mod)
+        mod = relay.transform.FoldScaleAxis()(mod)
+        mod = relay.transform.FoldConstant()(mod)
         mod = relay.transform.InferType()(mod)
         return mod, params
 
@@ -175,6 +179,37 @@ def get_mod(network_name, batch_size, layout, inner=False, dtype="float32"):
 
     return mod, params, input_shape, output_shape
 
+
+
+
+def make_cached_func(mod, target, func_name="main"):
+    print("Lowering..")
+    tecompiler = te_compiler.get()
+    cached_func = tecompiler.lower(mod[func_name], target)
+    return cached_func
+
+def make_dag_key(cached_func):
+    print("Making DAG, key ..")
+    dag = auto_scheduler.ComputeDAG(list(cached_func.inputs) + list(cached_func.outputs))
+    key = dag.workload_key()
+    auto_scheduler.workload_registry.register_workload_tensors(key, dag.tensors)
+    return dag, key
+
+def make_task_policy(dag, key, target):
+    tasks = [SearchTask(
+        workload_key = key,
+        compute_dag=dag,
+        target=target
+    )]
+
+    searchpolicy = SketchPolicy(
+            tasks[0],
+            auto_scheduler.XGBModel(),
+            verbose=1,
+    )
+    return tasks, searchpolicy
+
+
 inner = False
 
 
@@ -184,62 +219,50 @@ parser = argparse.ArgumentParser(description="Ansor CUDA - Multiple Task Tuning"
 parser.add_argument("--network", type=str, help="Name of the network", default="tiny_conv_1")
 parser.add_argument("--batch_size", type=int, help="Batch size", default=1)
 parser.add_argument("--layout", type=str, help="Layout of the input data", default="NHWC")
+parser.add_argument("--measure", action="store_true", help="Whether to measure or not")
 args = parser.parse_args()
 
-# tiny_conv_1, tiny_res, resnet_18, resnet_50
-# network = "resnet_18"
-# batch_size = 1
-# layout = "NHWC"
+
 
 network = args.network
 batch_size = args.batch_size
 layout = args.layout
 dtype = "float32"
-
-time = datetime.now().strftime("%m%d_%H%M")
-os.makedirs(f"logs_schedule/single_{network}", exist_ok=True)
-log_file = f"logs_schedule/single_{network}/single_{network}-b{batch_size}-{time}.json"
-
-mod, params, input_shape, output_shape = get_mod(network, batch_size, layout, inner)
-print(mod)
 target = tvm.target.Target("cuda")
 
+
+
+# tiny_conv_1, tiny_res, resnet_18, resnet_50
+network = "tiny_conv_1"
+# batch_size = 1
+# layout = "NHWC"
+
+
+tvm_gallery = "/root/work/tvm-ansor/gallery"
+
+
+
+os.makedirs(f"{tvm_gallery}/logs_schedule/single_{network}", exist_ok=True)
+if args.measure:
+    from datetime import datetime
+    time = datetime.now().strftime("%m%d_%H%M")
+    log_file = f"{tvm_gallery}/logs_schedule/single_{network}/{network}-b{batch_size}-{time}.json"
+else:
+    log_file = f"{tvm_gallery}/logs_schedule/single_{network}/{network}-b{batch_size}.json"
+
+
+mod, params, input_shape, output_shape = get_mod(network, batch_size, layout, inner)
+
+
+
+print(mod)
+
+cached_func = make_cached_func(mod, target)
 # breakpoint()
 
+dag, key = make_dag_key(cached_func)
 
-print("Lowering..")
-from tvm.relay.backend import te_compiler
-
-tecompiler = te_compiler.get()
-with tvm.transform.PassContext(
-    opt_level=3,
-    config={
-        "relay.backend.use_auto_scheduler": True,
-    },
-    disabled_pass={"AutoSchedulerLayoutRewrite"},
-):
-    # vmcompiler = relay.vm.VMCompiler()
-    # vmcompiler.set_params(params)
-    # vmcompiler.lower(mod, target)
-    if inner:
-        func_name = "inner"
-    else:
-        func_name = "main"
-    cached_func = tecompiler.lower(mod[func_name], target)
-print("Lowered")
-
-
-breakpoint()
-
-
-
-print("ComputeDAG..")
-# dag = auto_scheduler.ComputeDAG(list(cached_func.outputs))
-dag = auto_scheduler.ComputeDAG(list(cached_func.inputs) + list(cached_func.outputs))
-print("ComputeDAG done")
-
-key = dag.workload_key()
-auto_scheduler.workload_registry.register_workload_tensors(key, dag.tensors)
+tasks, searchpolicy = make_task_policy(dag, key, target)
 
 
 # breakpoint()
@@ -247,26 +270,16 @@ auto_scheduler.workload_registry.register_workload_tensors(key, dag.tensors)
 #     num_measure_trials=1000,  # change this to 20000 to achieve the best performance
 #     runner=auto_scheduler.LocalRunner(repeat=10, enable_cpu_cache_flush=True)
 # )
-tasks = [SearchTask(
-    workload_key = key,
-    compute_dag=dag,
-    target=target
-)]
 
-# searchpolicy = SketchPolicy(
-#         tasks[0],
-#         auto_scheduler.XGBModel(),
-#         params=params,
-#         verbose=1,
-# )
 
-# pop = searchpolicy.sample_initial_population()
 
-breakpoint()
+
+
+# breakpoint()
 
 def run_tuning():
     print("Begin tuning...")
-    measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=1, min_repeat_ms=300, timeout=10)
+    measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=3, min_repeat_ms=300, timeout=10)
 
     tuner = auto_scheduler.TaskScheduler(tasks, [1])
     tune_option = auto_scheduler.TuningOptions(
@@ -281,20 +294,63 @@ def run_tuning():
 
 
 
-print("Compile...")
-with auto_scheduler.ApplyHistoryBest(log_file):
-    with tvm.transform.PassContext(opt_level=3, config={"relay.backend.use_auto_scheduler": True}):
-        # breakpoint()
-        lib = relay.build(mod, target=target, params=params)
 
-print("Compile done")
-# Create graph executor
 dev = tvm.device(str(target), 0)
-breakpoint()
-module = graph_executor.GraphModule(lib["default"](dev))
-data_tvm = tvm.nd.array((np.random.uniform(size=input_shape)).astype("float32"))
-module.set_input("data", data_tvm)
+input_nd = tvm.nd.array((np.random.uniform(size=input_shape)).astype("float32"), dev)
+output_nd = tvm.nd.array(np.zeros(output_shape, dtype="float32"), dev)
+params_gpu = {k: tvm.nd.array(v, device=dev) for k, v in params.items()}
+tensors_nd = [input_nd] + list(params_gpu.values()) + [output_nd]
 
-# Evaluate
-print("Evaluate inference time cost...")
-print(module.benchmark(dev, repeat=3, min_repeat_ms=500))
+
+# seed
+np.random.seed(0)
+
+
+# print("Compile...")
+# with auto_scheduler.ApplyHistoryBest(log_file):
+#     with tvm.transform.PassContext(opt_level=3, config={"relay.backend.use_auto_scheduler": True}):
+#         # breakpoint()
+        # lib = relay.build(mod, target=target, params=params)
+
+
+# module = graph_executor.GraphModule(lib["default"](dev))
+# module.set_input("data", data_tvm)
+
+# print(build_run(mod, params, target, input_nd))
+
+# print("Evaluate inference time cost...")
+# print(module.benchmark(dev, repeat=3, min_repeat_ms=500))
+
+
+
+
+# from tvm.auto_scheduler import measure_record
+
+# best_ctx = auto_scheduler.ApplyHistoryBest(log_file)
+# mr = measure_record.load_best_record(log_file, key, target)
+
+sch, tensors = tasks[0].apply_best(log_file)
+
+# init_states = searchpolicy.sample_initial_population()
+# sch, tensors = searchpolicy.search_task.compute_dag.apply_steps_from_state(init_states[0])
+
+
+# breakpoint()
+lo = tvm.lower(sch, tensors, name="default", simple_mode=True)
+rt_mod = tvm.build(lo, target=target)
+
+print("Build done")
+
+
+func = rt_mod["default"]
+func(*tensors_nd)
+print(tensors_nd[-1])
+
+
+breakpoint()
+
+evaluator = rt_mod.time_evaluator('default', dev, number=10, repeat=3)
+
+res = evaluator(*tensors_nd).mean
+# res = evaluator(input_nd, output_nd).mean
+print("latency (s):", res)

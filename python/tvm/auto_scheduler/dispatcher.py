@@ -220,6 +220,8 @@ class ApplyHistoryBest(DispatchContext):
         best_by_targetkey = self.best_by_targetkey
         best_by_model = self.best_by_model
 
+        # breakpoint()
+
         counter = 0
         for inp, res in joint_records:
             if n_lines is not None and counter >= n_lines:

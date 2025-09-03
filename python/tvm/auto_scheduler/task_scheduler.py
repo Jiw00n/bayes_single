@@ -351,6 +351,7 @@ class TaskScheduler:
             self.load_log_file,
             adaptive_training,
         )
+        # breakpoint()
 
         # do a round robin first to warm up
         for idx in range(len(self.tasks)):
