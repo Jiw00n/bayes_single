@@ -233,7 +233,7 @@ target = tvm.target.Target("cuda")
 
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-network = "tiny_conv_1"
+# network = "tiny_conv_1"
 # batch_size = 1
 # layout = "NHWC"
 
@@ -290,7 +290,7 @@ def run_tuning():
 
     tuner.tune(tune_option)
 
-# run_tuning()
+run_tuning()
 
 
 
@@ -347,7 +347,7 @@ func(*tensors_nd)
 print(tensors_nd[-1])
 
 
-breakpoint()
+# breakpoint()
 
 evaluator = rt_mod.time_evaluator('default', dev, number=10, repeat=3)
 

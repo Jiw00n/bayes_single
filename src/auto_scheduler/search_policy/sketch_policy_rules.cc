@@ -756,17 +756,32 @@ PopulationGenerationRule::ResultKind InitVectorization::Apply(SketchPolicyNode* 
 PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* policy, State* state,
                                                            std::mt19937* rand_gen) const {
   // Collect all stages that are roots of stages that perform multi-level tiling.
+  // 어느 stage에 블록, 스레드를 바인딩할지 후보를 수집
+  // root stage이면서 multi-level tiling이 필요한 stage
   std::set<int> multi_level_tiling_root_set;
   for (size_t stage_id = 0; stage_id < (*state)->stages.size(); ++stage_id) {
+
+    // multi-level tiling이 필요한 operation들만 대상 (matmul, conv2d 등)
     if (NeedsMultilevelTiling(policy->search_task, *state, stage_id)) {
       const Stage& stage = (*state)->stages[stage_id];
       if (stage->compute_at == ComputeAtKind::kInlined) {
         continue;
-      } else if (stage->compute_at != ComputeAtKind::kIter) {
+      } 
+      // computeat을 root에 했을 경우, crossthreadreduction일 수밖에 없음. crossthreadreduction에는 이미 바인딩 되어있음
+      else if (stage->compute_at != ComputeAtKind::kIter) {
         // This stage is not multi-level tiled,
         // so it must be produced by RuleCrossThreadReduction.
         ICHECK(HasCrossThreadReduction(*state, stage_id));
-      } else {
+      } 
+      // 이제 진짜 binding이 가능한 후보들
+      else {
+        // attach_map은 State가 아니라 StateNode에 있음
+        // state : State 포인터
+        // (*state) : State 객체 (포인터 역참조) (State : ObjectRef 상속)
+        // (*state)-> : StateNode 포인터 (ObjectRef의 operator->() 호출)
+        // (*state)->attach_map : StateNode의 멤버 변수 attach_map
+        // == state->get()->attach_map
+        // == state->operator->()->attach_map
         const auto res = (*state)->attach_map->stage_to_attach_iter.find(stage_id);
         ICHECK(res != (*state)->attach_map->stage_to_attach_iter.end());
         multi_level_tiling_root_set.insert(res->second.first);

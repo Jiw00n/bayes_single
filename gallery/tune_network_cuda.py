@@ -176,21 +176,21 @@ layout = args.layout
 measure = args.measure
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-network = "tiny_conv_1"
+# network = "tiny_conv_1"
 # batch_size = 1
 # layout = "NHWC"
 
-tvm_home = "/root/work/tvm-ansor/gallery"
+tvm_gallery = "/root/work/tvm-ansor/gallery"
 
 target = tvm.target.Target("cuda")
 dtype = "float32"
-os.makedirs(f"{tvm_home}/logs_schedule/multi-{network}", exist_ok=True)
+os.makedirs(f"{tvm_gallery}/logs_schedule/multi-{network}", exist_ok=True)
 if measure:
     time = datetime.now().strftime("%m%d-%H%M")
-    log_file = f"{tvm_home}/logs_schedule/multi-{network}/{network}-B{batch_size}-{time}.json"
+    log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/{network}-B{batch_size}-{time}.json"
 else:
-    log_file = f"{tvm_home}/logs_schedule/multi-{network}/{network}-B{batch_size}.json"
-# log_file = f"{tvm_home}/logs_schedule/multi-{network}/multi_tiny_conv_1-B1-0812_1124.json"
+    log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/{network}-B{batch_size}.json"
+# log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/multi_tiny_conv_1-B1-0812_1124.json"
 
 #################################################################
 # Extract Search Tasks
@@ -210,13 +210,13 @@ print(mod)
 
 
 import pickle
-if os.path.exists(f"{tvm_home}/tasks_pkl/{network}sss.pkl"):
-    with open(f"{tvm_home}/tasks_pkl/{network}.pkl", "rb") as f:
+if os.path.exists(f"{tvm_gallery}/tasks_pkl/{network}.pkl"):
+    with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "rb") as f:
         tasks, task_weights = pickle.load(f)
 else:
     tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
-    os.makedirs("{tvm_home}/tasks_pkl", exist_ok=True)
-    with open(f"{tvm_home}/tasks_pkl/{network}.pkl", "wb") as f:
+    os.makedirs(f"{tvm_gallery}/tasks_pkl", exist_ok=True)
+    with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "wb") as f:
         pickle.dump((tasks, task_weights), f)
 
 for idx, task in enumerate(tasks):
@@ -225,7 +225,7 @@ for idx, task in enumerate(tasks):
 
 
 
-breakpoint()
+# breakpoint()
 
 #################################################################
 # Begin Tuning
@@ -254,11 +254,11 @@ breakpoint()
 
 def run_tuning():
     print("Begin tuning...")
-    measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=1, min_repeat_ms=300, timeout=10)
+    measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=3, min_repeat_ms=300, timeout=10)
     
     tuner = auto_scheduler.TaskScheduler(tasks, task_weights)
     tune_option = auto_scheduler.TuningOptions(
-        num_measure_trials=100,  # change this to 20000 to achieve the best performance
+        num_measure_trials=2000,  # change this to 20000 to achieve the best performance
         runner=measure_ctx.runner,
         measure_callbacks=[auto_scheduler.RecordToFile(log_file)],
     )
@@ -267,7 +267,7 @@ def run_tuning():
     tuner.tune(tune_option)
 
 
-# run_tuning()
+run_tuning()
 
 
 

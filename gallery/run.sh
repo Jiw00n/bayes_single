@@ -41,12 +41,12 @@ mkdir -p "logs_overall/${TYPE}_${network}"
 if [ "$NSYS" == "nsys" ]; then
     nsys profile --trace=cuda,nvtx,osrt \
         -o ${logs_nsys} \
-        python ${py_file} \
+        python -u ${py_file} \
         --network ${network} \
         --batch_size ${batch_size} \
         --layout ${layout} 2>&1 | tee ${logs_overall}
 else
-    rlwrap python ${py_file} \
+    rlwrap python -u ${py_file} \
         --network ${network} \
         --batch_size ${batch_size} \
         --layout ${layout} 2>&1 | tee ${logs_overall}

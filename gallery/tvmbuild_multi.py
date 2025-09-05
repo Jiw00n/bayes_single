@@ -178,7 +178,7 @@ layout = args.layout
 measure = args.measure
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-network = "tiny_conv_1"
+# network = "tiny_conv_1"
 # batch_size = 1
 # layout = "NHWC"
 
