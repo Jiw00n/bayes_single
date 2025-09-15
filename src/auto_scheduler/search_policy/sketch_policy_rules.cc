@@ -330,6 +330,27 @@ std::vector<std::pair<State, int>> RuleSimplifyComputeWithConstTensor::Apply(
 
 /********** RuleCrossThreadReduction **********/
 
+// 1. block 수준으로 바인딩
+    // reduction stage의 공간축을 fuse해서 blockx에 바인딩
+        // ex) sum(i, j, k)
+        //    k : reduction 축
+        //    i,j : space 축
+
+// 2. thread 수준으로 바인딩
+    // reduction 축을 warp size로 쪼개서 threadx에 바인딩
+    // 이러면 sum을 partial sum으로 나누고, 여러 스레드가 병렬로 계산함
+
+// 3. partial sum 합치기 (block reduce)
+    // 각 스레드가 계산한 partial sum을 shared memory에 저장
+    // 동기화 후, 트리 구조로 절반씩 병합 (반복)
+    // 최종 결과를 global memory에 저장
+    // 같은 warp 내의 스레드들은 warp shuffle(__shfl_down_sync)를 이용해 레지스터에서 바로 병합
+      // warp : 32개의 스레드 묶음
+        // warp 내의 스레드들은 동기화 없이 병합 가능
+      // warp shuffle : warp 내의 스레드들이 서로의 레지스터에 접근할 수 있게 해주는 기능
+
+
+
 SketchGenerationRule::ConditionKind RuleCrossThreadReduction::MeetCondition(
     const SketchPolicyNode& policy, const State& state, int stage_id) const {
   ICHECK(IsGPUTask(policy.search_task));
@@ -755,26 +776,58 @@ PopulationGenerationRule::ResultKind InitVectorization::Apply(SketchPolicyNode* 
 
 PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* policy, State* state,
                                                            std::mt19937* rand_gen) const {
-  // Collect all stages that are roots of stages that perform multi-level tiling.
-  // 어느 stage에 블록, 스레드를 바인딩할지 후보를 수집
-  // root stage이면서 multi-level tiling이 필요한 stage
+  //// Collect all stages that are roots of stages that perform multi-level tiling.
+
+  // 어느 타일에 블록, 스레드를 바인딩할지 후보를 수집 
+  // (후보 : root stage가 tiling이 가능한 애들)
+
+  // stage 중 compute at이 kIter인 stage의 루트 stage를 찾음
   std::set<int> multi_level_tiling_root_set;
   for (size_t stage_id = 0; stage_id < (*state)->stages.size(); ++stage_id) {
 
-    // multi-level tiling이 필요한 operation들만 대상 (matmul, conv2d 등)
+    // multi-level tiling이 가능한 operation들(sketch에서 이미 타일링 됨) (matmul, conv2d 등)
     if (NeedsMultilevelTiling(policy->search_task, *state, stage_id)) {
+      
+      // 모든 stage는 compute_at을 가짐
       const Stage& stage = (*state)->stages[stage_id];
+      
+      // inlined된 stage는 루프가 사라졌으므로 바인딩 불가
       if (stage->compute_at == ComputeAtKind::kInlined) {
         continue;
-      } 
-      // computeat을 root에 했을 경우, crossthreadreduction일 수밖에 없음. crossthreadreduction에는 이미 바인딩 되어있음
-      else if (stage->compute_at != ComputeAtKind::kIter) {
+      }
+
+
+      // Stage마다 루프를 가진다.
+      // 보통 dot product한 결과가 reduction 연산에 쓰인다. 따라서,
+        // dot product 연산은 생산자 루프를 가진다.
+        // reduction 연산은 소비자 루프를 가진다. 라고 말할 수 있음
+
+      // Ansor는 멀티레벨 타일링 대상 중, crossthreadreduction를 root에 두기로 설계함(즉, reduction 연산이 anchor가 됨)
+        // Why? :
+        // Reduction 연산은 병렬화가 어렵기 때문에 따로 처리한다. 따라서 소비자 루프를 벗어나지 않는 게 좋음
+
+      // Crossthreadreduction : 
+        // Reduction은 병렬화를 위해 여러 "스레드"에 걸쳐서 수행해야함.
+        // 따라서 스케치에서 이미 RuleCrossThreadReduction로 스레드 바인딩이 됨
+        // Crossthreadreduction 예시 : 
+          // (1+2+3+4+5+7+8)을 4개의 스레드로 나누고 (1+2) + (3+4) + (5+6) + (7+8) -> (1+2+3+4) + (5+6+7+8) -> (1+2+3+4+5+6+7+8) 이렇게 병렬화
+
+
+      // RuleCrossThreadReduction : 
+        // Reduction 연산이 root에 있고, crossthreadreduction가 필요한 경우에 적용되는 룰
+        // 이 stage의 바깥 루프들을 fuse하고, fused iterator를 blockIdx.x에 바인딩
+      
+        else if (stage->compute_at != ComputeAtKind::kIter) {
         // This stage is not multi-level tiled,
         // so it must be produced by RuleCrossThreadReduction.
         ICHECK(HasCrossThreadReduction(*state, stage_id));
-      } 
-      // 이제 진짜 binding이 가능한 후보들
+      }
+
+
+      // 이제 진짜 binding이 가능한 후보들 (compute_at이 kIter인 애들)
       else {
+        // 해당 스테이지가 붙어있는 루트(부모 stage)를 attach_map에서 찾아서 그 루트의 stage id를 set에 추가
+
         // attach_map은 State가 아니라 StateNode에 있음
         // state : State 포인터
         // (*state) : State 객체 (포인터 역참조) (State : ObjectRef 상속)
@@ -782,13 +835,23 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
         // (*state)->attach_map : StateNode의 멤버 변수 attach_map
         // == state->get()->attach_map
         // == state->operator->()->attach_map
+
+        // attatch_map
+          // key : stage id
+          // value : 루트(부모 stage)의 iterator(value)
+        // res->first : stage_id
+        // res->second : (parent_stage_id, attach_iterator)
         const auto res = (*state)->attach_map->stage_to_attach_iter.find(stage_id);
         ICHECK(res != (*state)->attach_map->stage_to_attach_iter.end());
-        multi_level_tiling_root_set.insert(res->second.first);
+
+        // compute_at이 kIter인 경우, stage가 루트의 루프 밑에 있기 때문에 독립적인 루프가 없음
+        // 따라서 루트의 루프를 타일링 해야하기 때문에 루트 stage id를 수집
+        multi_level_tiling_root_set.insert(res->second.first);    // res->second.first : 루트 stage id
       }
     }
   }
 
+  // 현재 state에 대해 bound(유효 범위)를 추론, 새 state로 갱신
   *state = policy->search_task->compute_dag.InferBound(*state);
 
   for (int stage_id = (*state)->stages.size() - 1; stage_id >= 0; --stage_id) {
@@ -799,7 +862,13 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
     }
 
     // Deal with the cross-thread reduction generated by RuleCrossThreadReduction
+    
+    // 아래는 RuleCrossThreadReduction을 그대로 적용
+    // RuleCrossThreadReduction을 : reduction stage의 공간축을 fuse하고 blockx에 바인딩
+
+    // crossthreadreduction을 보장해줌
     if (HasCrossThreadReduction(*state, stage_id)) {
+      // root가 아닐 때는 건드리지 않음
       if (stage->compute_at != ComputeAtKind::kRoot) {
         continue;
       }
@@ -810,63 +879,109 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
       continue;
     }
 
+    // 이미 스레드에 바인딩이 되어있으면 패스
     // Skip if this stage has already been annotaed with threadIdx.x
     if (HasAnnotatedIter(stage, IteratorAnnotation::kThreadX)) {
       continue;
     }
 
+
     if (stage->compute_at == ComputeAtKind::kRoot) {
       // This stage has not been tiled, but in GPU schedule, we must tile the root stage
       // to do thread binding
+
+      // 멀티레벨타일링 대상이 아닐 경우 (MLT 대상으로 이미 뽑혀있으면 거기서 블록/스레드 구조를 만듦)
       if (!multi_level_tiling_root_set.count(stage_id)) {
         Iterator fused_it;
         *state = FuseAllOuterSpaceIterators(*state, stage_id, &fused_it);
 
+        // warp size 이하면 threadx에 바인딩
         if (GetExtent(fused_it) <= policy->search_task->hardware_params->warp_size) {
           state->bind(stage_id, fused_it, IteratorAnnotation::kThreadX);
-        } else {
+        } 
+
+        // warp size 초과면 warp size로 쪼개서 blockx, threadx에 바인딩
+        else {
           // Set threadIdx.x = default_warp_size by default.
           // The later EvolutionarySearch will try more possibility
+
+          // 일단 스레드 수를 warp size로 설정하고 나머지는 EvolutionarySearch에서 탐색
           const auto& split_its = state->split(
               stage_id, fused_it, {Integer(policy->search_task->hardware_params->warp_size)});
+          // split_its[1](안쪽)을 thread에 -> 스레드 수를 warp size로 고정
+          // split_its[0](바깥쪽)을 block에 -> 남은 길이/warp size 만큼 블록 수가 결정됨
           state->bind(stage_id, split_its[0], IteratorAnnotation::kBlockX);
           state->bind(stage_id, split_its[1], IteratorAnnotation::kThreadX);
         }
         continue;
       }
 
+      // 멀티레벨 타일링이 적용된 루트 stage에 대해 3단 타일을 block, vthread, thread에 바인딩
       // Otherwise, this is a tiled root stage, we assume it should be tiled with 3 space level
       // in the outer iterators.
       // The remaining part deals with the thread binding for multi-level tiled stages
+
+      // 
       auto pop = stage->op.as<te::ComputeOpNode>();
       std::vector<Iterator> to_fuse;
       int total_space_extent = 1;
-      for (const auto& i : pop->root_iter_vars()) {
+      for (const auto& i : pop->root_iter_vars()) {   // root_iter_vars() : transform 이전의 공간 축들
+        // dom : iterator의 정의역 (range)
         ICHECK(i->dom.defined());
-        const auto& pint = i->dom->extent.as<IntImmNode>();
+        const auto& pint = i->dom->extent.as<IntImmNode>();   // extent : for문의 범위
         ICHECK(pint);
-        total_space_extent *= pint->value;
+        total_space_extent *= pint->value;    // 모든 extent 곱
       }
 
       bool check_min_thread_extent = true;
       // If the total space extent is too small, disable the check of minimal thread extent
+
+      // 만약 공간 축의 전체 길이가 warp size * 2 이하면 threadIdx.x가 warp size보다 작아도 허용
+      // 대충 warp size * 2를 기준으로 함 (휴리스틱하게 결정한듯)
       if (total_space_extent <= policy->search_task->hardware_params->warp_size * 2) {
         check_min_thread_extent = false;
       }
 
+
+      // iterator 이름이 ".0", ".1", ".2"로 끝나는 애들을 각각 block, vthread, thread에 바인딩
+
+      // Block
       // Fuse the outermost space tile as blockIdx
       for (size_t i = 0; i < pop->axis.size(); i++) {
         const auto& it = (*state)->stages[stage_id]->iters[i];
         // There may be some iterators that are marked with no split, stop if reaches next
         // tiling level
+        // 중간에 ".0"으로 끝나지 않는 애가 나오면 중단
         if (!StrEndsWith(it->name, ".0")) {
           break;
         }
         to_fuse.push_back(it);
       }
+      // ".0"으로 끝나는 게 연속으로 나온 애들끼리 fuse
       const auto& blockidx_it = state->fuse(stage_id, to_fuse);
       state->bind(stage_id, blockidx_it, IteratorAnnotation::kBlockX);
 
+
+      // Virtual Thread
+      // vthread : 루프를  
+        // 빠른 접근을 위해 글로벌 메모리에서 데이터를 가져와서 공유 메모리 s[i]에 저장함
+        // 이후 스레드들은 bank에 접근해서 데이터를 읽음
+
+        // bank : 높은 대역폭을 위해 포트를 1개만 두는 것이 아니라 여러 bank로 나눠둠
+        //        덕분에 최대 32개를 한 번에 읽을 수 있음 
+        //        bank는 s[0..31], s[32..63], ... 이런 식으로 나눠어짐 (bank 0 : s[0,32 ..], bank 1 : s[1,33 ..] ...)
+        //        따라서 스레드 32개가 s[0] ~ s[31]을 읽는 경우, 32개를 병렬로 처리 가능
+
+      // vthread : shared memory에 접근할 때 bank conflict를 줄이기 위함 (bank conflict : 여러 스레드가 같은 bank에 접근하는 현상)
+        // 보통 글로벌 메모리에서 데이터를 가져올 때, s[t*stride] = A[t] 같은 패턴으로 접근함
+            // s : 공유 메모리, A : 글로벌 메모리
+            // 스레드가 32개일 때, bank 인덱스는 (t*stride) % 32가 됨
+        // stride가 1이면 32개 스레드가 각각 다른 bank에 접근하지만,
+        // stride가 16이면 2개 bank에 각각 16개 스레드가 접근 -> bank conflict가 발생한다.
+        // 따라서 vthread를 통해 s[t*16 + v]로 접근하게 하여 (t*16 + 1), (t*16 + 2), ... (t*16 + 16) 이런 식으로 접근하게 하여 bank conflict를 줄인다.
+          // 아직 왜 vthread를 쓰는지 모르겠음. stride를 1로 하면 되는 거 아닌가?
+          // 따라서 
+        // 스레드가 여러 번 돌되, 매번 접근하는 주소가 다르게 되도록 셔플시킴
       // Fuse the second outermost space tile as vthread
       to_fuse.clear();
       for (size_t i = 1; i < pop->axis.size() + 1; i++) {
@@ -884,6 +999,8 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
       }
       state->bind(stage_id, vthread_it, IteratorAnnotation::kVThread);
 
+
+      // Thread
       // Fuse the third outermost space tile as threadIdx
       to_fuse.clear();
       for (size_t i = 2; i < pop->axis.size() + 2; i++) {

@@ -59,6 +59,7 @@ from tvm import relay, auto_scheduler
 import tvm.relay.testing
 from tvm.contrib import graph_executor
 from tvm.relay.testing.init import create_workload
+from time import time
 
 #################################################################
 # Define a Network
@@ -176,7 +177,7 @@ layout = args.layout
 measure = args.measure
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-# network = "tiny_conv_1"
+network = "tiny_conv_1"
 # batch_size = 1
 # layout = "NHWC"
 
@@ -208,16 +209,21 @@ print("Extract tasks...")
 mod, params, input_shape, output_shape = get_network(network, batch_size, layout, dtype=dtype)
 print(mod)
 
+time_start = time()
+
+no_pkl = False
 
 import pickle
-if os.path.exists(f"{tvm_gallery}/tasks_pkl/{network}.pkl"):
+if os.path.exists(f"{tvm_gallery}/tasks_pkl/{network}.pkl") and not no_pkl:
     with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "rb") as f:
         tasks, task_weights = pickle.load(f)
-else:
+elif not no_pkl:
     tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
     os.makedirs(f"{tvm_gallery}/tasks_pkl", exist_ok=True)
     with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "wb") as f:
         pickle.dump((tasks, task_weights), f)
+else:
+    tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
 
 for idx, task in enumerate(tasks):
     print("========== Task %d  (workload key: %s) ==========" % (idx, task.workload_key))
@@ -267,7 +273,7 @@ def run_tuning():
     tuner.tune(tune_option)
 
 
-run_tuning()
+# run_tuning()
 
 
 
@@ -297,9 +303,20 @@ data_tvm = tvm.nd.array((np.random.uniform(size=input_shape)).astype(dtype))
 module.set_input("data", data_tvm)
 
 # Evaluate
-print("Evaluate inference time cost...")
-print(module.benchmark(dev, repeat=3, min_repeat_ms=500))
+# print("Evaluate inference time cost...")
+# print(module.benchmark(dev, repeat=3, min_repeat_ms=500))
 
+
+
+# Graph run
+print("Evaluate \"run\" time cost...")
+run_eval = module.module.time_evaluator("run", dev, min_repeat_ms=500, repeat=3)    # graphexecutor에서는 "run"이 함수 이름
+res_graph = run_eval().mean * 1000
+print(f"Graph \"run\" mean (ms) : {res_graph:.4f}")
+
+breakpoint()
+
+# print("Total time : ", time() - time_start)
 
 #################################################################
 # Other Tips

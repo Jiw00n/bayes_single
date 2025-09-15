@@ -20,6 +20,7 @@ from tvm.contrib import graph_executor
 from tvm.relay.build_module import bind_params_by_name
 from tvm.relay import transform
 from tvm.relay.backend import te_compiler
+from time import time
 
 # os.environ["TVM_LOG_DEBUG"] = "relay/backend/te_compiler.cc=1"
 # os.environ["TVM_LOG_DEBUG"] = "DEFAULT=0,relay/backend/te_compiler.cc=1"
@@ -233,7 +234,7 @@ target = tvm.target.Target("cuda")
 
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-# network = "tiny_conv_1"
+network = "tiny_conv_2"
 # batch_size = 1
 # layout = "NHWC"
 
@@ -256,6 +257,8 @@ mod, params, input_shape, output_shape = get_mod(network, batch_size, layout, in
 
 
 print(mod)
+
+time_start = time()
 
 cached_func = make_cached_func(mod, target)
 # breakpoint()
@@ -290,7 +293,7 @@ def run_tuning():
 
     tuner.tune(tune_option)
 
-run_tuning()
+# run_tuning()
 
 
 
@@ -342,6 +345,9 @@ rt_mod = tvm.build(lo, target=target)
 print("Build done")
 
 
+# breakpoint()
+
+
 func = rt_mod["default"]
 func(*tensors_nd)
 print(tensors_nd[-1])
@@ -351,6 +357,10 @@ print(tensors_nd[-1])
 
 evaluator = rt_mod.time_evaluator('default', dev, number=10, repeat=3)
 
-res = evaluator(*tensors_nd).mean
+res = evaluator(*tensors_nd).mean * 1000
 # res = evaluator(input_nd, output_nd).mean
-print("latency (s):", res)
+print(f"Latency (ms) : {res:.4f}")
+
+breakpoint()
+
+# print("Total time : ", time() - time_start)

@@ -127,7 +127,20 @@ class Stage : public ObjectRef {
    * \brief The constructor.
    * \param op A `te::Operation`.
    */
-  explicit Stage(te::Operation op);
+  explicit Stage(te::Operation op);     // 암시적 변환 금지
+  
+  // explicit이 없으면 암시적 변환이 허용된다. (Stage 객체가 들어갈 자리에 te::Operation가 들어갈 수 있음)
+
+  // ex.1
+    // te::Operation op;
+    // Stage s = op;          가능
+  // ex.2
+    // void foo(Stage s){ ... }
+    // foo(te::Operation op)  가능
+
+  // Stage 생성자가 te::Operation 객체를 받아서 Stage 객체로 변환해주기 때문
+  // 생성자의 매개변수가 하나인 경우에만 가능
+  
   /*!
    * \brief The constructor.
    * \param op The source operation

@@ -59,7 +59,7 @@ from tvm import relay, auto_scheduler
 import tvm.relay.testing
 from tvm.contrib import graph_executor
 from tvm.relay.testing.init import create_workload
-
+from time import time
 #################################################################
 # Define a Network
 # ----------------
@@ -178,7 +178,7 @@ layout = args.layout
 measure = args.measure
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-# network = "tiny_conv_1"
+network = "resnet_18"
 # batch_size = 1
 # layout = "NHWC"
 
@@ -201,16 +201,22 @@ print("Extract tasks...")
 mod, params, input_shape, output_shape = get_network(network, batch_size, layout, dtype=dtype)
 print(mod)
 
+time_start = time()
 
 import pickle
-if os.path.exists(f"{tvm_gallery}/tasks_pkl/{network}.pkl"):
+
+no_pkl = True
+
+if os.path.exists(f"{tvm_gallery}/tasks_pkl/{network}.pkl") and not no_pkl:
     with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "rb") as f:
         tasks, task_weights = pickle.load(f)
-else:
+elif not no_pkl:
     tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
     os.makedirs("{tvm_gallery}/tasks_pkl", exist_ok=True)
     with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "wb") as f:
         pickle.dump((tasks, task_weights), f)
+else:
+    tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
 
 for idx, task in enumerate(tasks):
     print("========== Task %d  (workload key: %s) ==========" % (idx, task.workload_key))
@@ -235,17 +241,21 @@ def run_tuning():
 
     tuner.tune(tune_option)
 
+# run_tuning()
 
-# searchpolicies = [] 
+
+
+time_mid = time() - time_start
+
 results = []
 dev = tvm.device(str(target), 0)
 for i, task in enumerate(tasks):
-    searchpolicy = auto_scheduler.SketchPolicy(task, program_cost_model=auto_scheduler.XGBModel(), verbose=1,)
-    # searchpolicies.append(searchpolicy)
+    # searchpolicy = auto_scheduler.SketchPolicy(task, program_cost_model=auto_scheduler.XGBModel(), verbose=1,)
     while True:
         try:
-            init_states = searchpolicy.sample_initial_population()
-            sch, tensors = searchpolicy.search_task.compute_dag.apply_steps_from_state(init_states[0])
+            # init_states = searchpolicy.sample_initial_population()
+            # sch, tensors = searchpolicy.search_task.compute_dag.apply_steps_from_state(init_states[0])
+            sch, tensors = task.apply_best(log_file)
             tensors_nd = []
             # breakpoint()
             for tensor in tensors:
@@ -254,22 +264,24 @@ for i, task in enumerate(tasks):
             
             lo = tvm.lower(sch, tensors, name=f"default{i}", simple_mode=True)
             rt_mod = tvm.build(lo, target=target)
-            breakpoint()
+            print(f"Task {i} : Build successfully")
+            # breakpoint()
             break
         except Exception as e:
-            print("Error during building the task:", e)
+            print("Error during building the task.")
 
     # breakpoint()
     evaluator = rt_mod.time_evaluator(f'default{i}', dev, number=10, repeat=3)
     res = evaluator(*tensors_nd).mean
     total = res * np.float64(task_weights[i])
-    print(f"{i+1}/{len(tasks)} latency (s) : {res} * {task_weights[i]} = {total}")
+    print(f"{i+1}/{len(tasks)} latency (s) : {res:.8f} * {task_weights[i]} = {total:.8f}")
     results.append(total)
     
     
 print("all results:", results)
-print("Sum (s):", sum(results))
-        
+print(f"Sum (s) : {sum(results):.8f}")
+time_tvm_build = time() - time_start
+
 
 # breakpoint()
 
@@ -297,3 +309,5 @@ module.set_input("data", data_tvm)
 print("Evaluate inference time cost...")
 print(module.benchmark(dev, repeat=3, min_repeat_ms=500))
 
+print("Total(tvm build) time : ", time_tvm_build)
+print("Total(Graph executor) time : ", time() - time_start - (time_tvm_build - time_mid))
