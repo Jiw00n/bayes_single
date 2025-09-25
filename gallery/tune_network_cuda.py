@@ -43,23 +43,36 @@ Note that this tutorial will not run on Windows or recent versions of macOS. To
 get it to run, you will need to wrap the body of this tutorial in a :code:`if
 __name__ == "__main__":` block.
 """
+
 import os
 ppath = os.environ.get("PYTHONPATH")
 buildpath = os.environ.get("TVM_LIBRARY_PATH")
-print("PYTHONPATH=", ppath)
-print("TVM_LIBRARY_PATH=", buildpath)
-if "release" in buildpath:
+
+# breakpoint()
+import util_manager
+if buildpath.endswith("build"):
+    util_manager.BUILD_MODE = "debug"
+    debug_manager = util_manager.DebugManager()
+    debug_manager.debug_log_set(ppath, buildpath)
+    print("Debug mode")
+
+elif "release" in buildpath:
+    util_manager.BUILD_MODE = "release"
+    print("PYTHONPATH=", ppath)
+    print("TVM_LIBRARY_PATH=", buildpath)
     print("Release mode")
 else:
-    print("Debug mode")
+    AssertionError("Set Environment release/debug")
+
 import numpy as np
-from datetime import datetime
+from util_manager import PathManager, get_network, get_arg
 import tvm
 from tvm import relay, auto_scheduler
-import tvm.relay.testing
 from tvm.contrib import graph_executor
-from tvm.relay.testing.init import create_workload
-from time import time
+
+
+import pickle
+
 
 #################################################################
 # Define a Network
@@ -78,150 +91,51 @@ from time import time
 
 
 
-def get_network(name, batch_size, layout="NHWC", dtype="float32"):
-    """Get the symbol definition and random weight of a network"""
 
-    # auto-scheduler prefers NHWC layout
-    if layout == "NHWC":
-        image_shape = (224, 224, 3)
-    elif layout == "NCHW":
-        image_shape = (3, 224, 224)
-    else:
-        raise ValueError("Invalid layout: " + layout)
-
-    input_shape = (batch_size,) + image_shape
-    output_shape = (batch_size, 1000)
-
-    if name.startswith("resnet_"):
-        n_layer = int(name.split("_")[1])
-        mod, params = relay.testing.resnet.get_workload(
-            num_layers=n_layer,
-            batch_size=batch_size,
-            layout=layout,
-            dtype=dtype,
-            image_shape=image_shape,
-        )
-
-    elif name.startswith("tiny_conv"):
-        layer_n = int(name.split("_")[-1])
-        net = relay.testing.resnet.tiny_convnet_nhwc(layer_n=layer_n)        # input shape까지 relay에 이미 정의됨
-        mod, params = create_workload(net)
-        input_shape = (batch_size, 32, 32, 3)
-        output_shape = (batch_size, 10)
-        # from tvm.relay import transform
-        # mod = transform.InferType()(mod)
-        # mod = transform.SimplifyInference()(mod)
-
-    elif name.startswith("tiny_res"):
-        net = relay.testing.resnet.tiny_resnet_nhwc()
-        mod, params = create_workload(net)
-        input_shape = (batch_size, 32, 32, 3)
-        output_shape = (batch_size, 10)
-        from tvm.relay import transform
-        mod = transform.InferType()(mod)
-        mod = transform.SimplifyInference()(mod)
-
-    elif name.startswith("resnet3d_"):
-        n_layer = int(name.split("_")[1])
-        mod, params = relay.testing.resnet.get_workload(
-            num_layers=n_layer,
-            batch_size=batch_size,
-            layout=layout,
-            dtype=dtype,
-            image_shape=image_shape,
-        )
-    elif name == "mobilenet":
-        mod, params = relay.testing.mobilenet.get_workload(
-            batch_size=batch_size, layout=layout, dtype=dtype, image_shape=image_shape
-        )
-    elif name == "squeezenet_v1.1":
-        assert layout == "NCHW", "squeezenet_v1.1 only supports NCHW layout"
-        mod, params = relay.testing.squeezenet.get_workload(
-            version="1.1",
-            batch_size=batch_size,
-            dtype=dtype,
-            image_shape=image_shape,
-        )
-    elif name == "inception_v3":
-        input_shape = (batch_size, 3, 299, 299) if layout == "NCHW" else (batch_size, 299, 299, 3)
-        mod, params = relay.testing.inception_v3.get_workload(batch_size=batch_size, dtype=dtype)
-    elif name == "mxnet":
-        # an example for mxnet model
-        from mxnet.gluon.model_zoo.vision import get_model
-
-        assert layout == "NCHW"
-
-        block = get_model("resnet18_v1", pretrained=True)
-        mod, params = relay.frontend.from_mxnet(block, shape={"data": input_shape}, dtype=dtype)
-        net = mod["main"]
-        net = relay.Function(
-            net.params, relay.nn.softmax(net.body), None, net.type_params, net.attrs
-        )
-        mod = tvm.IRModule.from_expr(net)
-
-    return mod, params, input_shape, output_shape
 
 import argparse
-
 parser = argparse.ArgumentParser(description="Ansor CUDA - Multiple Task Tuning")
-parser.add_argument("--network", type=str, help="Name of the network", default="tiny_conv_1")
-parser.add_argument("--batch_size", type=int, help="Batch size", default=1)
-parser.add_argument("--layout", type=str, help="Layout of the input data", default="NHWC")
-parser.add_argument("--measure", action="store_true", help="Whether to measure or not")
-args = parser.parse_args()
+args = get_arg(parser)
 
 
 network = args.network
 batch_size = args.batch_size
 layout = args.layout
-measure = args.measure
+dtype = "float32"
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
 network = "tiny_conv_1"
-# batch_size = 1
+batch_size = 4
 # layout = "NHWC"
-
-tvm_gallery = "/root/work/tvm-ansor/gallery"
+task_type = "multi"
 
 target = tvm.target.Target("cuda")
-dtype = "float32"
-os.makedirs(f"{tvm_gallery}/logs_schedule/multi-{network}", exist_ok=True)
-if measure:
-    time = datetime.now().strftime("%m%d-%H%M")
-    log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/{network}-B{batch_size}-{time}.json"
-else:
-    log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/{network}-B{batch_size}.json"
-# log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/multi_tiny_conv_1-B1-0812_1124.json"
 
-#################################################################
-# Extract Search Tasks
-# --------------------
-# Next, we extract the search tasks and their weights from a network.
-# The weight of a task is the number of appearances of the task's subgraph
-# in the whole network.
-# By using the weight, we can approximate the end-to-end latency of the network
-# as :code:`sum(latency[t] * weight[t])`, where :code:`latency[t]` is the
-# latency of a task and :code:`weight[t]` is the weight of the task.
-# The task scheduler will just optimize this objective.
 
-# Extract tasks from the network
+get_pkl = False
+
+
+
+
 print("Extract tasks...")
+
 mod, params, input_shape, output_shape = get_network(network, batch_size, layout, dtype=dtype)
-print(mod)
+# print(mod)
 
-time_start = time()
+path_manager = PathManager(get_pkl=get_pkl, task_type=task_type, 
+                           network=network, input_shape=input_shape, args=args)
+paths = path_manager.paths
 
-no_pkl = False
+# other_json = "/root/work/tvm-ansor/gallery/logs_json/multi-tiny_conv_1/(1,224,224,3)-0922_1117.json"
+# path_manager.use_json(other_json)
 
-import pickle
-if os.path.exists(f"{tvm_gallery}/tasks_pkl/{network}.pkl") and not no_pkl:
-    with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "rb") as f:
-        tasks, task_weights = pickle.load(f)
-elif not no_pkl:
-    tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
-    os.makedirs(f"{tvm_gallery}/tasks_pkl", exist_ok=True)
-    with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "wb") as f:
-        pickle.dump((tasks, task_weights), f)
+
+
+if get_pkl:
+    tasks, task_weights = path_manager.use_tasks_pkl()
+    if tasks is None:
+        tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
+        path_manager.save_tasks_pkl(tasks, task_weights)
 else:
     tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
 
@@ -257,23 +171,25 @@ for idx, task in enumerate(tasks):
 #   :any:`auto_scheduler.LocalRPCMeasureContext` for more parameters.
 #
 
+print("Using json path:", paths["json"])
 
 def run_tuning():
     print("Begin tuning...")
     measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=3, min_repeat_ms=300, timeout=10)
     
-    tuner = auto_scheduler.TaskScheduler(tasks, task_weights)
+
+    tuner = auto_scheduler.TaskScheduler(tasks, task_weights, log_file_name=paths["tsv"])
     tune_option = auto_scheduler.TuningOptions(
         num_measure_trials=2000,  # change this to 20000 to achieve the best performance
         runner=measure_ctx.runner,
-        measure_callbacks=[auto_scheduler.RecordToFile(log_file)],
+        measure_callbacks=[auto_scheduler.RecordToFile(paths["json"])],
     )
     # breakpoint()
 
     tuner.tune(tune_option)
 
 
-# run_tuning()
+run_tuning()
 
 
 
@@ -286,7 +202,7 @@ def run_tuning():
 
 # Compile with the history best
 print("Compile...")
-with auto_scheduler.ApplyHistoryBest(log_file):
+with auto_scheduler.ApplyHistoryBest(paths["json"]):
     with tvm.transform.PassContext(opt_level=3, config={"relay.backend.use_auto_scheduler": True}):
         lib = relay.build(mod, target=target, params=params)
         # breakpoint()
@@ -304,7 +220,7 @@ module.set_input("data", data_tvm)
 
 # Evaluate
 # print("Evaluate inference time cost...")
-# print(module.benchmark(dev, repeat=3, min_repeat_ms=500))
+print(module.benchmark(dev, repeat=3, min_repeat_ms=500))
 
 
 
@@ -314,7 +230,7 @@ run_eval = module.module.time_evaluator("run", dev, min_repeat_ms=500, repeat=3)
 res_graph = run_eval().mean * 1000
 print(f"Graph \"run\" mean (ms) : {res_graph:.4f}")
 
-breakpoint()
+# breakpoint()
 
 # print("Total time : ", time() - time_start)
 

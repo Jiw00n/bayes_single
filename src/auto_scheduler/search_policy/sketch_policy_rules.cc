@@ -929,15 +929,25 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
 
       // 스케줄 변환 전의 원래 연산(ComputeOp)의 iteration space 크기를 계산
       auto pop = stage->op.as<te::ComputeOpNode>();
+      if (!pop) continue;
       std::vector<Iterator> to_fuse;
-      int total_space_extent = 1;
-      for (const auto& i : pop->root_iter_vars()) {   // root_iter_vars() : transform 이전의 공간 축들
-        // dom(domain) : iterator의 정의역 (range)
+      // int total_space_extent = 1;
+      // for (const auto& i : pop->root_iter_vars()) {   // root_iter_vars() : transform 이전의 공간 축들
+      //   // dom(domain) : iterator의 정의역 (range)
+      //   ICHECK(i->dom.defined());
+      //   const auto& pint = i->dom->extent.as<IntImmNode>();   // extent : for문의 범위
+      //   ICHECK(pint);
+      //   total_space_extent *= pint->value;    // 모든 extent 곱
+      // }
+
+      int64_t total_space_extent = 1;
+      for (const auto& i : pop->root_iter_vars()) {
         ICHECK(i->dom.defined());
-        const auto& pint = i->dom->extent.as<IntImmNode>();   // extent : for문의 범위
-        ICHECK(pint);
-        total_space_extent *= pint->value;    // 모든 extent 곱
+        const auto* pint = i->dom->extent.as<IntImmNode>();
+        if (!pint) { total_space_extent = (int64_t)2 * policy->search_task->hardware_params->warp_size; break; } // 보수적 처리
+        total_space_extent *= pint->value;
       }
+
 
       bool check_min_thread_extent = true;
       // If the total space extent is too small, disable the check of minimal thread extent
@@ -950,24 +960,41 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
 
 
       // iterator 이름이 ".0", ".1", ".2"로 끝나는 애들을 각각 block, vthread, thread에 바인딩
-
+      
       // Block
       // Fuse the outermost space tile as blockIdx
       // block의 outermost 루프 수집
+      auto& iters = (*state)->stages[stage_id]->iters;
       for (size_t i = 0; i < pop->axis.size(); i++) {
-        const auto& it = (*state)->stages[stage_id]->iters[i];
+        if (i >= iters.size()) break;
+        const auto& it = iters[i];
         // There may be some iterators that are marked with no split, stop if reaches next
         // tiling level
         // 중간에 ".0"으로 끝나지 않는 애가 나오면 중단
         if (!StrEndsWith(it->name, ".0")) {
           break;
         }
+        if (std::string(it->name).find('@')!= std::string::npos) {
+          break;
+        }
         to_fuse.push_back(it);
+
+      }
+      if (!to_fuse.empty()) {
+        Iterator blockidx_it;
+        if (to_fuse.size() == 1) {
+          blockidx_it = to_fuse[0];                // fuse 호출 안 함
+        } else {
+          blockidx_it = state->fuse(stage_id, to_fuse);
+        }
+        state->bind(stage_id, blockidx_it, IteratorAnnotation::kBlockX);
       }
       // 앞에서 수집한 루프 fuse
       // ".0"으로 끝나는 게 연속으로 나온 애들끼리 fuse
-      const auto& blockidx_it = state->fuse(stage_id, to_fuse);
-      state->bind(stage_id, blockidx_it, IteratorAnnotation::kBlockX);
+      if (!to_fuse.empty()) {
+        const auto& blockidx_it = state->fuse(stage_id, to_fuse);
+        state->bind(stage_id, blockidx_it, IteratorAnnotation::kBlockX);
+      }
 
 
       // Virtual Thread
@@ -995,43 +1022,141 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
         // 스레드가 여러 번 돌되, 매번 접근하는 주소가 다르게 되도록 셔플시킴
       // Fuse the second outermost space tile as vthread
       to_fuse.clear();
+      {auto& iters = (*state)->stages[stage_id]->iters;
       for (size_t i = 1; i < pop->axis.size() + 1; i++) {
-        const auto& it = (*state)->stages[stage_id]->iters[i];
+        if (i >= iters.size()) break;
+        const auto& it = iters[i];
+
         // There may be some iterators that are marked with no split, stop if reaches next
         // tiling level
         if (!StrEndsWith(it->name, ".1")) {
           break;
         }
         to_fuse.push_back((*state)->stages[stage_id]->iters[i]);
-      }
+
+      }}
+      if (to_fuse.empty()) continue;
       const auto& vthread_it = state->fuse(stage_id, to_fuse);
       // vthread extent가 8보다 클 경우 invalid
-      int vext = GetExtent(vthread_it);
-      int vmax = policy->search_task->hardware_params->max_vthread_extent;    // max_vthread_extent : 8
-      if (vext > vmax) {
-        return ResultKind::kInvalid;
+      int vthread_ext = GetExtent(vthread_it);
+      int max_vthread_ext = policy->search_task->hardware_params->max_vthread_extent;    // max_vthread_extent : 8
+      Optional<Iterator> leftover_for_thread;
+
+      if (vthread_ext > max_vthread_ext) {
+        // inner=8 고정, outer는 ceil_div(vthread_ext, 8)
+        auto vsp = state->split(stage_id, vthread_it,
+                                {NullOpt, Integer(max_vthread_ext)}); // vsp[0]=outer, vsp[1]=inner(=8)
+        state->bind(stage_id, vsp[1], IteratorAnnotation::kVThread);
+        leftover_for_thread = vsp[0];  // thread 부족분 보충용으로 보관
+      } else {
+        state->bind(stage_id, vthread_it, IteratorAnnotation::kVThread);
       }
-      state->bind(stage_id, vthread_it, IteratorAnnotation::kVThread);
+      // if (vext > vmax) {
+      //   return ResultKind::kInvalid;
+      // }
+      // state->bind(stage_id, vthread_it, IteratorAnnotation::kVThread);
 
 
       // Thread
       // Fuse the third outermost space tile as threadIdx
       to_fuse.clear();
+      {auto& iters = (*state)->stages[stage_id]->iters;
       for (size_t i = 2; i < pop->axis.size() + 2; i++) {
+        if (i >= iters.size()) break;
         const auto& it = (*state)->stages[stage_id]->iters[i];
         // There may be some iterators that are marked with no split, stop if reaches next
         // tiling level
         if (!StrEndsWith(it->name, ".2")) {
           break;
         }
-        to_fuse.push_back((*state)->stages[stage_id]->iters[i]);
+        to_fuse.push_back(it);
+
+      }}
+      if (leftover_for_thread) {
+        to_fuse.push_back(leftover_for_thread.value());
       }
-      const auto& threadidx_it = state->fuse(stage_id, to_fuse);
+      auto threadidx_it = state->fuse(stage_id, to_fuse);
+
+
+      int thr_ext = GetExtent(threadidx_it);
+      int warp = policy->search_task->hardware_params->warp_size;
 
       // thread extent가 warp size보다 작으면 invalid
-      if (check_min_thread_extent &&
-          GetExtent(threadidx_it) < policy->search_task->hardware_params->warp_size) {
-        return ResultKind::kInvalid;
+      if (check_min_thread_extent && thr_ext < warp) {
+          int deficit = warp - thr_ext;
+
+          // donor 후보를 모은다: (1) 아직 안 쓴 근처 .2/.3 공간축, (2) 필요하면 바로 바깥 공간축
+          std::vector<Iterator> donors;
+
+          // 예시: 현재 stage에서 thread 레벨(.2)의 바로 바깥 축들을 후보로 수집
+          // 실제 구현에선 너의 stage/iter 배치 규칙에 맞춰 후보 지정
+          for (const auto& it : (*state)->stages[stage_id]->iters) {
+            // 이미 바인딩된 축/리듀스 축/pragma 등은 건너뛰기
+            if (it->annotation == IteratorAnnotation::kThreadX || it->annotation == IteratorAnnotation::kVThread) continue;
+            if (it->iter_kind == IteratorKind::kReduction) continue;
+            if (it->annotation == IteratorAnnotation::kUnroll || it->annotation == IteratorAnnotation::kVectorize) continue;
+            // 너무 작은 extent는 패스
+            if (GetExtent(it) <= 1) continue;
+            donors.push_back(it);
+          }
+          // return ResultKind::kInvalid;
+
+          auto is_divisor = [](int e, int k) { return k > 0 && e % k == 0; };
+
+          auto take_chunk = [&](Iterator it, int want) -> bool {
+            if (it.same_as(threadidx_it)) return false;  // 자기 자신 제외
+
+            int e = GetExtent(it);
+            if (e <= 1) return false;
+
+            int k = std::min(want, e);
+            // k를 e의 약수로 내림 조정
+            while (k > 1 && !is_divisor(e, k)) {
+              // 파워오브투 우선이면 k >>= 1; 일반이면 k--;
+              k >>= 1;
+            }
+            if (!is_divisor(e, k)) return false;
+
+            auto sp = state->split(stage_id, it, {NullOpt, Integer(k)});
+            threadidx_it = state->fuse(stage_id, {threadidx_it, sp[1]});
+            thr_ext += k;
+            return true;
+          };
+
+          // 1) 16, 8, 4, 2 같은 덩어리로 먼저 채움 (약수 여부 상관없이 강제 split)
+          const int pow2_chunks[] = {16, 8, 4, 2};
+          for (int c : pow2_chunks) {
+            while (deficit >= c && thr_ext < warp) {
+              bool used = false;
+              for (auto it : donors) {
+                if (take_chunk(it, c)) { used = true; break; }
+              }
+              if (!used) break;       // 이 chunk로는 더 못 채움 → 다음 chunk로
+              deficit = std::max(0, warp - thr_ext);
+            }
+            if (thr_ext >= warp) break;
+          }
+
+          // 2) 아직 모자라면 남은 deficit을 한 번에(약수 여부 무시) 뽑기
+          if (thr_ext < warp && deficit > 0) {
+            bool filled = false;
+            for (auto it : donors) {
+              if (take_chunk(it, deficit)) { filled = true; break; }
+            }
+            // 3) 그래도 모자라면, 여러 donor에서 잘게 쪼개서 누적 채우기
+            if (!filled) {
+              for (auto it : donors) {
+                if (thr_ext >= warp) break;
+                int e = GetExtent(it);
+                if (e <= 1) continue;
+                int k = std::min(deficit, e);
+                if (take_chunk(it, k)) {
+                  deficit = std::max(0, warp - thr_ext);
+                }
+              }
+            }
+          }
+
       }
       state->bind(stage_id, threadidx_it, IteratorAnnotation::kThreadX);
     }

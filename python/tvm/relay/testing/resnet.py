@@ -385,14 +385,24 @@ def get_workload(
     )
     return create_workload(net)
 
-def tiny_convnet_nhwc(layer_n=1, batch_size=1, num_classes=10, dtype="float32"):
-    data = relay.var("data", shape=(batch_size, 32, 32, 3), dtype=dtype)  # NHWC
+def tiny_convnet_nhwc(layer_n=1, batch_size=1, num_classes=1000, dtype="float32"):
+
+    if num_classes == 10:
+        input_shape = (batch_size, 32, 32, 3)  # NHWC
+        channel = 32
+        kernel = (1, 1)
+    else:
+        input_shape = (batch_size, 224, 224, 3)  # NHWC
+        channel = 64
+        kernel = (2, 2)
+
+    data = relay.var("data", shape=input_shape, dtype=dtype)  # NHWC
     body = data
     for layer_idx in range(layer_n):
         body = layers.conv2d(
             body,
-            channels=16,
-            kernel_size=(3, 3),
+            channels=channel,
+            kernel_size=kernel,
             strides=(1, 1),
             padding=(1, 1),
             name=f"conv{layer_idx}",
