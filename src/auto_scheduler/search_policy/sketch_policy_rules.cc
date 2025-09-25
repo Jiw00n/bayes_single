@@ -785,7 +785,7 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
   std::set<int> multi_level_tiling_root_set;
   for (size_t stage_id = 0; stage_id < (*state)->stages.size(); ++stage_id) {
 
-    // multi-level tiling이 가능한 operation들(sketch에서 이미 타일링 됨) (matmul, conv2d 등)
+    // multi-level tiling이 가능한 operation들 (matmul, conv2d 등 dot product, reduction 연산 포함)
     if (NeedsMultilevelTiling(policy->search_task, *state, stage_id)) {
       
       // 모든 stage는 compute_at을 가짐
@@ -798,9 +798,10 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
 
 
       // Stage마다 루프를 가진다.
-      // 보통 dot product한 결과가 reduction 연산에 쓰인다. 따라서,
-        // dot product 연산은 생산자 루프를 가진다.
-        // reduction 연산은 소비자 루프를 가진다. 라고 말할 수 있음
+      // dot product에서 곱셈(elemwise, 생산자), 덧셈(reduction, 소비자)으로 세분화 할 수 있다.
+        // elemwise 연산은 생산자 루프를 가진다. (공간축)
+        // reduction 연산은 소비자 루프를 가진다. (공간축, 축소축) 
+        // 라고 말할 수 있음
 
       // Ansor는 멀티레벨 타일링 대상 중, crossthreadreduction를 root에 두기로 설계함(즉, reduction 연산이 anchor가 됨)
         // Why? :
@@ -817,7 +818,7 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
         // Reduction 연산이 root에 있고, crossthreadreduction가 필요한 경우에 적용되는 룰
         // 이 stage의 바깥 루프들을 fuse하고, fused iterator를 blockIdx.x에 바인딩
       
-        else if (stage->compute_at != ComputeAtKind::kIter) {
+      else if (stage->compute_at != ComputeAtKind::kIter) {
         // This stage is not multi-level tiled,
         // so it must be produced by RuleCrossThreadReduction.
         ICHECK(HasCrossThreadReduction(*state, stage_id));
@@ -845,7 +846,7 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
         ICHECK(res != (*state)->attach_map->stage_to_attach_iter.end());
 
         // compute_at이 kIter인 경우, stage가 루트의 루프 밑에 있기 때문에 독립적인 루프가 없음
-        // 따라서 루트의 루프를 타일링 해야하기 때문에 루트 stage id를 수집
+        // 따라서 루트의 루프에 바인딩 해야함. -> 루트 stage id를 수집
         multi_level_tiling_root_set.insert(res->second.first);    // res->second.first : 루트 stage id
       }
     }
@@ -866,7 +867,7 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
     // 아래는 RuleCrossThreadReduction을 그대로 적용
     // RuleCrossThreadReduction을 : reduction stage의 공간축을 fuse하고 blockx에 바인딩
 
-    // crossthreadreduction을 보장해줌
+    // crossthreadreduction을 보장
     if (HasCrossThreadReduction(*state, stage_id)) {
       // root가 아닐 때는 건드리지 않음
       if (stage->compute_at != ComputeAtKind::kRoot) {
@@ -890,7 +891,8 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
       // This stage has not been tiled, but in GPU schedule, we must tile the root stage
       // to do thread binding
 
-      // 멀티레벨타일링 대상이 아닐 경우 (MLT 대상으로 이미 뽑혀있으면 거기서 블록/스레드 구조를 만듦)
+      // multi_level_tiling_root_set에 들어가지 않은 stage에 대해
+        // (mlt 대상 아님 && root)인 stage에 대해
       if (!multi_level_tiling_root_set.count(stage_id)) {
         Iterator fused_it;
         *state = FuseAllOuterSpaceIterators(*state, stage_id, &fused_it);
@@ -909,24 +911,28 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
           const auto& split_its = state->split(
               stage_id, fused_it, {Integer(policy->search_task->hardware_params->warp_size)});
           // split_its[1](안쪽)을 thread에 -> 스레드 수를 warp size로 고정
-          // split_its[0](바깥쪽)을 block에 -> 남은 길이/warp size 만큼 블록 수가 결정됨
+          // split_its[0](바깥쪽)을 block에 -> 남은 길이 // warp size 만큼 블록 수가 결정됨
           state->bind(stage_id, split_its[0], IteratorAnnotation::kBlockX);
           state->bind(stage_id, split_its[1], IteratorAnnotation::kThreadX);
         }
         continue;
       }
 
+      // multi_level_tiling_root_set에 들어간 stage에 대해
+        // (mlt 대상 && Iter)의 루트 stage에 대해
       // 멀티레벨 타일링이 적용된 루트 stage에 대해 3단 타일을 block, vthread, thread에 바인딩
+        // 여기에 CrossThreadReduction은 없음 (위에서 처리했음)
+        // 
       // Otherwise, this is a tiled root stage, we assume it should be tiled with 3 space level
       // in the outer iterators.
       // The remaining part deals with the thread binding for multi-level tiled stages
 
-      // 
+      // 스케줄 변환 전의 원래 연산(ComputeOp)의 iteration space 크기를 계산
       auto pop = stage->op.as<te::ComputeOpNode>();
       std::vector<Iterator> to_fuse;
       int total_space_extent = 1;
       for (const auto& i : pop->root_iter_vars()) {   // root_iter_vars() : transform 이전의 공간 축들
-        // dom : iterator의 정의역 (range)
+        // dom(domain) : iterator의 정의역 (range)
         ICHECK(i->dom.defined());
         const auto& pint = i->dom->extent.as<IntImmNode>();   // extent : for문의 범위
         ICHECK(pint);
@@ -947,6 +953,7 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
 
       // Block
       // Fuse the outermost space tile as blockIdx
+      // block의 outermost 루프 수집
       for (size_t i = 0; i < pop->axis.size(); i++) {
         const auto& it = (*state)->stages[stage_id]->iters[i];
         // There may be some iterators that are marked with no split, stop if reaches next
@@ -957,20 +964,24 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
         }
         to_fuse.push_back(it);
       }
+      // 앞에서 수집한 루프 fuse
       // ".0"으로 끝나는 게 연속으로 나온 애들끼리 fuse
       const auto& blockidx_it = state->fuse(stage_id, to_fuse);
       state->bind(stage_id, blockidx_it, IteratorAnnotation::kBlockX);
 
 
       // Virtual Thread
-      // vthread : 루프를  
-        // 빠른 접근을 위해 글로벌 메모리에서 데이터를 가져와서 공유 메모리 s[i]에 저장함
-        // 이후 스레드들은 bank에 접근해서 데이터를 읽음
+      // vthread : 루프를 독립적인 축으로 나눠서 다룰 수 있음
+        // bank conflict, 데이터 캐싱 구조 분리, locality 향상 등 여러 장점이 있음
 
-        // bank : 높은 대역폭을 위해 포트를 1개만 두는 것이 아니라 여러 bank로 나눠둠
-        //        덕분에 최대 32개를 한 번에 읽을 수 있음 
-        //        bank는 s[0..31], s[32..63], ... 이런 식으로 나눠어짐 (bank 0 : s[0,32 ..], bank 1 : s[1,33 ..] ...)
-        //        따라서 스레드 32개가 s[0] ~ s[31]을 읽는 경우, 32개를 병렬로 처리 가능
+        // bank conflict : 
+          // 빠른 접근을 위해 글로벌 메모리에서 데이터를 가져와서 공유 메모리 s[i]에 저장함
+          // 이후 스레드들은 bank에 접근해서 데이터를 읽음
+
+          // bank : 높은 대역폭을 위해 포트를 1개만 두는 것이 아니라 여러 bank로 나눠둠
+          //        덕분에 최대 32개를 한 번에 읽을 수 있음 
+          //        bank는 s[0..31], s[32..63], ... 이런 식으로 나눠어짐 (bank 0 : s[0,32 ..], bank 1 : s[1,33 ..] ...)
+          //        따라서 스레드 32개가 s[0] ~ s[31]을 읽는 경우, 32개를 병렬로 처리 가능
 
       // vthread : shared memory에 접근할 때 bank conflict를 줄이기 위함 (bank conflict : 여러 스레드가 같은 bank에 접근하는 현상)
         // 보통 글로벌 메모리에서 데이터를 가져올 때, s[t*stride] = A[t] 같은 패턴으로 접근함
@@ -994,7 +1005,10 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
         to_fuse.push_back((*state)->stages[stage_id]->iters[i]);
       }
       const auto& vthread_it = state->fuse(stage_id, to_fuse);
-      if (GetExtent(vthread_it) > policy->search_task->hardware_params->max_vthread_extent) {
+      // vthread extent가 8보다 클 경우 invalid
+      int vext = GetExtent(vthread_it);
+      int vmax = policy->search_task->hardware_params->max_vthread_extent;    // max_vthread_extent : 8
+      if (vext > vmax) {
         return ResultKind::kInvalid;
       }
       state->bind(stage_id, vthread_it, IteratorAnnotation::kVThread);
@@ -1013,12 +1027,18 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
         to_fuse.push_back((*state)->stages[stage_id]->iters[i]);
       }
       const auto& threadidx_it = state->fuse(stage_id, to_fuse);
+
+      // thread extent가 warp size보다 작으면 invalid
       if (check_min_thread_extent &&
           GetExtent(threadidx_it) < policy->search_task->hardware_params->warp_size) {
         return ResultKind::kInvalid;
       }
       state->bind(stage_id, threadidx_it, IteratorAnnotation::kThreadX);
-    } else if (stage->compute_at == ComputeAtKind::kIter &&
+    }
+    
+    // cache_read(..., "shared") 같은 stage에 대해 cooperative fetching을 위해 threadx 바인딩
+      // cooperative fetching : 여러 스레드가 협력해서 데이터를 가져오는 것
+    else if (stage->compute_at == ComputeAtKind::kIter &&
                StrEndsWith(stage->op->name, ".shared")) {
       // Do cooperative fetching for the cache read stage.
       // Get spatial_split_step_ids from the root stage
@@ -1031,10 +1051,13 @@ PopulationGenerationRule::ResultKind InitThreadBind::Apply(SketchPolicyNode* pol
       // Split out an extra iterator for vectorization
       // The later EvolutionarySearch will try more possibility
       const auto& iters0 = state->split(stage_id, fused, {Integer(1)});
+      // vectorize는 annotation step으로 취급
       state->vectorize(stage_id, iters0[1]);
       // Follow split to keep a same thread extent with the root stage
+      // follow split step : 다른 split의 쪼갠 상태를 따라감
+      // 여기의 경우에는 루트 stage를 따라감
       const auto& iters1 =
-          state->follow_fused_split(stage_id, iters0[0], spatial_split_step_ids, 1, true);
+          state->follow_fused_split(stage_id, iters0[0], spatial_split_step_ids, 1, true);    
       state->bind(stage_id, iters1[1], IteratorAnnotation::kThreadX);
     }
   }
@@ -1050,9 +1073,11 @@ PopulationGenerationRule::ResultKind MutateTileSize::Apply(SketchPolicyNode* pol
   std::vector<size_t> split_step_ids;
   for (size_t i = 0; i < (*state)->transform_steps.size(); ++i) {
     if (auto ps = (*state)->transform_steps[i].as<SplitStepNode>()) {
+      // extent가 define되어 있지 않거나, extent가 integer가 아니면 패스
       if (!ps->extent.defined() || !ps->extent.value()->IsInstance<IntImmNode>()) {
         continue;
       }
+      // 가장 안쪽 tile size가 64보다 작은 것만 후보에 push (max_innermost_split_factor : 64)
       auto innermost_factor = ps->lengths.back().value_or(max_innermost_split_factor + 1);
       if (GetIntImm(innermost_factor) <= max_innermost_split_factor) {
         split_step_ids.push_back(i);
@@ -1071,6 +1096,7 @@ PopulationGenerationRule::ResultKind MutateTileSize::Apply(SketchPolicyNode* pol
   const SplitStepNode* ps;
 
   do {
+    // split node 아무거나 골라서
     step_id = split_step_ids[(*rand_gen)() % split_step_ids.size()];
     ps = (*state)->transform_steps[step_id].as<SplitStepNode>();
     ICHECK(ps != nullptr);
@@ -1084,6 +1110,7 @@ PopulationGenerationRule::ResultKind MutateTileSize::Apply(SketchPolicyNode* pol
   }
 
   // Fetch the current tile sizes.
+  // 쪼개진 tile size들을 lengths에 저장
   std::vector<int> lengths(ps->lengths.size() + 1, 1);
   for (int i = 0; i < static_cast<int>(ps->lengths.size()); ++i) {
     lengths[i + 1] = GetIntImm(ps->lengths[i].value());
@@ -1091,9 +1118,11 @@ PopulationGenerationRule::ResultKind MutateTileSize::Apply(SketchPolicyNode* pol
   lengths[0] = extent / ElementProduct(lengths);
 
   // Random permute the tile size order.
+  // tile size를 랜덤으로 reorder
   std::vector<int> random_perm;
   RandomPermutation(lengths.size(), &random_perm, rand_gen);
 
+  // 타일 mutate
   // Try to divide a factor from one tile size and multiple it to another.
   for (size_t i = 0; i < random_perm.size(); ++i) {
     size_t src_idx = random_perm[i];
@@ -1367,6 +1396,39 @@ PopulationGenerationRule::ResultKind MutateParallel::Apply(SketchPolicyNode* pol
 
   *state = tmp_s;
   return ResultKind::kValid;
+}
+
+// PopulationGenerationRule::ResultKind MutateTileSize_stage(SketchPolicyNode* policy, State* state,
+//                                                            std::mt19937* rand_gen) {
+
+  
+// }
+
+
+void InferboundAndPrint(const SketchPolicyNode* policy, const State* state) {
+  State new_state = policy->search_task->compute_dag.InferBound(*state);
+  LOG(INFO) << "Inferred bound state:\n" << new_state;
+}
+
+
+void PrintStage(Stage stage) {
+  LOG(INFO) << "Stage " << stage;
+  LOG(INFO) << "Stage name : " << stage->op->name;
+  for (auto it : stage->iters) {
+      LOG(INFO) << "Iter name : " << it->name;
+      LOG(INFO) << "  iter_kind : " << static_cast<int>(it->iter_kind);
+      LOG(INFO) << "  annotation : " << static_cast<int>(it->annotation);
+      LOG(INFO) << "  extent : " << it->range->extent;
+
+      for (auto orig_it : it->orig_iters) {
+        LOG(INFO) << "  orig_it : " << orig_it;
+      }
+
+  }
+}
+
+void PrintAuto(ObjectRef &obj) {
+  LOG(INFO) << obj;
 }
 
 }  // namespace auto_scheduler
