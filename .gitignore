@@ -279,3 +279,8 @@ gallery/how_to/work_with_microtvm/micro_tvmc.py
 
 
 */total_latency.tsv
+
+
+gallery/logs/
+gallery/logs_*/
+gallery/debug_log/
