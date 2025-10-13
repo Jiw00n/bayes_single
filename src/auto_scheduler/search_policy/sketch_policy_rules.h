@@ -40,6 +40,14 @@ namespace auto_scheduler {
 
 class SketchPolicyNode;
 
+void DBG_PrintInferbound(const SketchPolicyNode* policy, const State* state, bool delete_trivial_loop);
+void DBG_PrintStage(const State& s, int stage_id, bool delete_trivial_loop, bool show_dag);
+void DBG_PrintState(const State& s, bool delete_trivial_loop, bool show_dag);
+void DBG_PrintStage_Ext(Stage& stage);
+void DBG_PrintIter_Ext(const Iterator& it);
+void DBG_PrintRef(ObjectRef &objref);
+void DBG_PrintObj(Object *obj);
+
 /********** Sketch Generation Rule **********/
 
 /*! \brief The base class for derivation rules used in the sketch generation. */

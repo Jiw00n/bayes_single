@@ -47,19 +47,20 @@ __name__ == "__main__":` block.
 import os
 ppath = os.environ.get("PYTHONPATH")
 buildpath = os.environ.get("TVM_LIBRARY_PATH")
+gdb_mode = os.environ.get("TVM_GDB_MODE")
 
 # breakpoint()
 import util_manager
-if buildpath.endswith("build"):
-    util_manager.BUILD_MODE = "debug"
-    debug_manager = util_manager.DebugManager()
-    debug_manager.debug_log_set(ppath, buildpath)
-    print("Debug mode")
+if gdb_mode == "1":
+    gdb_manager = util_manager.GDBManager()
+    gdb_manager.gdb_log_set()
 
-elif "release" in buildpath:
-    util_manager.BUILD_MODE = "release"
-    print("PYTHONPATH=", ppath)
-    print("TVM_LIBRARY_PATH=", buildpath)
+print("PYTHONPATH=", ppath)
+print("TVM_LIBRARY_PATH=", buildpath)
+
+if buildpath.endswith("build"):
+    print("Debug mode")
+elif buildpath.endswith("release"):
     print("Release mode")
 else:
     AssertionError("Set Environment release/debug")
@@ -104,7 +105,7 @@ layout = args.layout
 dtype = "float32"
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-network = "tiny_conv_1"
+network = "resnet_50"
 batch_size = 4
 # layout = "NHWC"
 task_type = "multi"
@@ -112,7 +113,7 @@ task_type = "multi"
 target = tvm.target.Target("cuda")
 
 
-get_pkl = False
+get_pkl = True
 
 
 
@@ -123,7 +124,7 @@ mod, params, input_shape, output_shape = get_network(network, batch_size, layout
 # print(mod)
 
 path_manager = PathManager(get_pkl=get_pkl, task_type=task_type, 
-                           network=network, input_shape=input_shape, args=args)
+                           network=network, input_shape=input_shape, args=args, gdb_mode=gdb_mode)
 paths = path_manager.paths
 
 # other_json = "/root/work/tvm-ansor/gallery/logs_json/multi-tiny_conv_1/(1,224,224,3)-0922_1117.json"
@@ -132,10 +133,12 @@ paths = path_manager.paths
 
 
 if get_pkl:
-    tasks, task_weights = path_manager.use_tasks_pkl()
-    if tasks is None:
+    task_pack = path_manager.use_tasks_pkl()
+    if task_pack is None:
         tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
         path_manager.save_tasks_pkl(tasks, task_weights)
+    else:
+        tasks, task_weights = task_pack
 else:
     tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
 
@@ -178,7 +181,7 @@ def run_tuning():
     measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=3, min_repeat_ms=300, timeout=10)
     
 
-    tuner = auto_scheduler.TaskScheduler(tasks, task_weights, log_file_name=paths["tsv"])
+    tuner = auto_scheduler.TaskScheduler(tasks, task_weights, tsv_log_path=paths["tsv"])
     tune_option = auto_scheduler.TuningOptions(
         num_measure_trials=2000,  # change this to 20000 to achieve the best performance
         runner=measure_ctx.runner,

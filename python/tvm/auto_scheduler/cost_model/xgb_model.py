@@ -119,6 +119,7 @@ class XGBModel(PythonBasedModel):
         seed=None,
         model_file=None,
         adaptive_training=False,
+        single_task=False,
     ):
         global xgb
         try:
@@ -145,6 +146,19 @@ class XGBModel(PythonBasedModel):
             "seed": seed or 43,
             "disable_default_eval_metric": 1,
         }
+        # if single_task:
+        #     self.xgb_params = {
+        #         "max_depth": 10,
+        #         "gamma": 0.001,
+        #         "min_child_weight": 0,
+        #         "eta": 0.2,
+        #         # todo(merrymercy): automatically decrease learning rate when the loss is too large
+        #         "n_gpus": 0,
+        #         "nthread": multiprocessing.cpu_count() // 2,
+        #         "verbosity": 0,
+        #         "seed": seed or 43,
+        #         "disable_default_eval_metric": 1,
+        #     }
         self.bst = None
         self.plan_size = 32
         self.num_warmup_sample = num_warmup_sample

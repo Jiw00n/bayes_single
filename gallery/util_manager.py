@@ -6,8 +6,7 @@ from tvm.relay import testing
 from tvm.relay.testing.init import create_workload
 from tvm import relay
 import json
-
-BUILD_MODE = ""
+from tvm import auto_scheduler
 
 def get_network(name, batch_size, layout="NHWC", dtype="float32", num_classes=1000):
     """Get the symbol definition and random weight of a network"""
@@ -89,13 +88,15 @@ def get_arg(parser):
     parser.add_argument("--batch_size", type=int, help="Batch size", default=1)
     parser.add_argument("--layout", type=str, help="Layout of the input data", default="NHWC")
     parser.add_argument("--timenow", type=str, help="Time string to identify the log file")
+    parser.add_argument("--num-trials", type=str, help="Time string to identify the log file", default="2000")
+    parser.add_argument("--target", type=str, help="Time string to identify the log file", default="cuda")
     args = parser.parse_args()
 
     return args
 
 
 class PathManager:
-    def __init__(self, get_pkl, task_type, network, input_shape, args):
+    def __init__(self, get_pkl, task_type, network, input_shape, args, gdb_mode=None):
         self.tvm_home = os.environ.get("TVM_HOME")
         self.gallery_path = f"{self.tvm_home}/gallery"
         self.task_type = task_type
@@ -112,8 +113,8 @@ class PathManager:
         self.get_dirs()
         self.get_paths()
 
-        if BUILD_MODE == "debug":
-            DebugManager.save_cur_info(task_type, network, self.inp_shape_str, self.timenow)
+        if gdb_mode == "1":
+            GDBManager.save_cur_info(task_type, network, self.inp_shape_str, self.timenow)
 
 
     def get_dirs(self):
@@ -171,17 +172,19 @@ class PathManager:
             pickle.dump((tasks, task_weights), f)
 
 
-class DebugManager:
+class GDBManager:
     def __init__(self):
         self.tvm_home = os.environ.get("TVM_HOME")
         self.gallery_path = f"{self.tvm_home}/gallery"
-        self.debug_dir = f"{self.gallery_path}/debug_log"
-        self.cur_debug_path = f"{self.debug_dir}/current.log"
+        self.gdb_dir = f"{self.gallery_path}/logs/gdb"
+        self.cur_gdb_path = f"{self.gdb_dir}/current.log"
+
+        print("GDB Mode")
         
 
-    def debug_log_set(self, ppath, buildpath):
+    def gdb_log_set(self):
         
-        if os.path.exists(self.cur_debug_path):
+        if os.path.exists(self.cur_gdb_path):
             import shutil
 
             # 예전 json 정보 읽고 복사
@@ -189,17 +192,15 @@ class DebugManager:
                 with open(f"/tmp/last_info.json", "r") as f:
                     try:
                         last_info = json.load(f)
-                        debug_log_dir = f"{self.gallery_path}/debug_log/{last_info['task_type']}-{last_info['network']}"
-                        os.makedirs(debug_log_dir, exist_ok=True)
-                        move_path = f"{debug_log_dir}/{last_info['input_shape']}-{last_info['timenow']}.log"
-                        shutil.copy2(self.cur_debug_path, move_path)
-                        open(self.cur_debug_path, "w").close()
+                        gdb_log_dir = f"{self.gdb_dir}/{last_info['task_type']}-{last_info['network']}"
+                        os.makedirs(gdb_log_dir, exist_ok=True)
+                        move_path = f"{gdb_log_dir}/{last_info['input_shape']}-{last_info['timenow']}.log"
+                        shutil.copy2(self.cur_gdb_path, move_path)
+                        open(self.cur_gdb_path, "w").close()
                     except Exception as e:
                         print(e)
-            
-                
-        print("PYTHONPATH=", ppath)
-        print("TVM_LIBRARY_PATH=", buildpath)
+        else:
+            print("Set GDB dir")
 
 
     @staticmethod

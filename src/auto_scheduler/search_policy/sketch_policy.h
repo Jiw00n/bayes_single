@@ -138,6 +138,9 @@ class SketchPolicyNode : public SearchPolicyNode {
    */
   Array<State> EvolutionarySearch(const Array<State>& init_populations, int out_size);
 
+  Array<State> SampleInitPop_Rule_tgt(const Array<State>& sketches, int target_rule);
+
+
   static constexpr const char* _type_key = "auto_scheduler.SketchPolicy";
 
   TVM_DECLARE_FINAL_OBJECT_INFO(SketchPolicyNode, SearchPolicyNode);

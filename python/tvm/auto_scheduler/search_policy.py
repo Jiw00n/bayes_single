@@ -273,3 +273,12 @@ class SketchPolicy(SearchPolicy):
         """
         states = _ffi_api.SketchPolicyEvolutionarySearch(self, init_populations, out_size)
         return states
+    
+    def SampleInitPop_Rule_tgt(self, target_rule):
+        states = _ffi_api.SketchPolicySampleInitPop_Rule_tgt(self, target_rule)
+        return states
+
+
+
+def CustomPrintState(state, delete_trivial_loop=True, dag_show=False):
+    return _ffi_api.CustomPrintState_(state, delete_trivial_loop, dag_show)

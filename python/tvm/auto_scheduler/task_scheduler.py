@@ -29,7 +29,7 @@ import logging
 
 import numpy as np
 
-from .search_policy import SearchPolicy, SketchPolicy, PreloadMeasuredStates
+from .search_policy import SearchPolicy, SketchPolicy, PreloadMeasuredStates, CustomPrintState
 from .cost_model import RandomModel, XGBModel
 from .utils import array_mean
 from .measure import ProgramMeasurer
@@ -86,10 +86,12 @@ def make_search_policies(
     if isinstance(search_policy, str):
         policy_type, model_type = search_policy.split(".")
         if model_type == "xgb":
+            # warmup_num = len(tasks) * num_measures_per_round if len(tasks) > 1 else 10000
             cost_model = XGBModel(
                 num_warmup_sample=len(tasks) * num_measures_per_round,
                 model_file=load_model_file,
                 adaptive_training=adaptive_training,
+                single_task=(len(tasks) == 1),
             )
             if load_model_file and os.path.isfile(load_model_file):
                 logger.info("TaskScheduler: Load pretrained model...")
@@ -218,7 +220,7 @@ class TaskScheduler:
         gamma: float = 0.5,
         backward_window_size: int = 3,
         callbacks=None,
-        log_file_name="total_latency.tsv",
+        tsv_log_path="total_latency.tsv",
     ):
         self.tasks = tasks
         if objective_func:  # use custom objective function
@@ -239,7 +241,7 @@ class TaskScheduler:
         self.callbacks = (
             callbacks
             if callbacks is not None
-            else [PrintTableInfo(), LogEstimatedLatency(log_file_name)]
+            else [PrintTableInfo(), LogEstimatedLatency(tsv_log_path)]
         )
 
         assert len(self.tasks) != 0, "No tasks"
@@ -351,6 +353,57 @@ class TaskScheduler:
             self.load_log_file,
             adaptive_training,
         )
+
+        def log_state(state, file_name, delete_triv=False, show_dag=True):
+            state_str = CustomPrintState(state, delete_triv, show_dag)
+            with open(file_name, "a") as f:
+                f.write(state_str + "\n\n\n")
+
+
+        # breakpoint()
+        # file_name = "states/res_50/init_pop_12_dag_0.txt"
+        # init_pop = self.search_policies[0].SampleInitPop_Rule_tgt(12)[:1]
+        # with open(file_name, "w") as f:
+        #     f.write(f"{self.search_policies[0].search_task.desc}\n")
+        #     f.write(f"{self.search_policies[0].search_task.workload_key}\n")
+        # log_state(init_pop[0], file_name)
+        # for i in range(30):
+        #     evos = self.search_policies[0].evolutionary_search(init_pop, 100)
+        #     for evo in evos:
+        #         log_state(evo, file_name)
+
+        # breakpoint()
+        # target_rule = [1, 12, 13, 123]
+        # target_rule = [1, 12, 13, 123]
+        # delete_trivial_loops = [True, False]
+        
+        
+        # for delete_triv in delete_trivial_loops:
+        #     for rule in target_rule:
+        #         file_name = f"states/res_50/init_pop_{str(rule)}.txt"
+        #         if delete_triv:
+        #             file_name = file_name.replace(".txt", "del.txt")
+        #         # if os.path.exists(file_name):
+        #         #     break
+        #         for i, policy in enumerate(self.search_policies):
+
+        #             init_pop = policy.SampleInitPop_Rule_tgt(rule)[0]
+        #             init_pop_str = CustomPrintState(init_pop, delete_triv, False)
+        #             # evos = policy.evolutionary_search(init_pop, 100)
+        #             print(policy.search_task.desc)
+        #             # for idx, pop in enumerate(init_pop):
+        #             with open(file_name, "a") as f:
+        #                 # if idx == 0:
+        #                 f.write(f"{policy.search_task.desc}\n")
+        #                 f.write(f"{policy.search_task.workload_key}\n")
+        #                 f.write(init_pop_str + "\n\n\n")
+                    
+        #             # for idx, evo in enumerate(evos):
+        #             #     with open(f"states/res_18/evo_{i}.txt", "a") as f:
+        #             #         if idx == 0:
+        #             #             f.write(f"{self.tasks[i].workload_key}\n\n")
+        #             #         f.write(str(evo) + "\n")    
+
         # breakpoint()
 
         # do a round robin first to warm up

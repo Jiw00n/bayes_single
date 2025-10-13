@@ -145,8 +145,8 @@ target = tvm.target.Target("cuda")
 
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-network = "tiny_conv_1"
-batch_size = 4
+network = "resnet_18"
+batch_size = 1
 # layout = "NHWC"
 task_type = "single"
 
@@ -174,6 +174,8 @@ dag, key = make_dag_key(cached_func)
 
 tasks, searchpolicy = make_task_policy(dag, key, target)
 
+# init_states = searchpolicy.sample_initial_population()
+
 
 # breakpoint()
 # tune_option = auto_scheduler.TuningOptions(
@@ -189,8 +191,8 @@ tasks, searchpolicy = make_task_policy(dag, key, target)
 
 def run_tuning():
     print("Begin tuning...")
-    measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=3, min_repeat_ms=300, timeout=10)
-    tuner = auto_scheduler.TaskScheduler(tasks, [1], log_file_name=paths["tsv"])
+    measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=3, min_repeat_ms=300, timeout=100000)
+    tuner = auto_scheduler.TaskScheduler(tasks, [1], tsv_log_path=paths["tsv"])
     tune_option = auto_scheduler.TuningOptions(
         num_measure_trials=2000,  # change this to 20000 to achieve the best performance
         runner=measure_ctx.runner,
@@ -199,7 +201,7 @@ def run_tuning():
 
     tuner.tune(tune_option)
 
-# run_tuning()
+run_tuning()
 
 
 

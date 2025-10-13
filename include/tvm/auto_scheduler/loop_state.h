@@ -61,6 +61,10 @@ namespace auto_scheduler {
 
 using namespace tvm::tir;
 
+void PrintStage(std::ostream* os, int stage_id, const State& state,
+                size_t base_indent = 0, bool delete_trivial_loop = true, bool show_dag = false);
+void PrintState(std::ostream* os, const State& state, bool delete_trivial_loop = true, bool show_dag = false);
+
 class ComputeDAG;
 
 /*! \brief The type of a stage. */

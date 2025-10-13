@@ -208,7 +208,8 @@ cmake-build-debug
 .vs
 
 # Visual Studio Code
-.vscode
+# .vscode
+!.vscode/*
 
 # tmp file
 .nfs*
@@ -283,4 +284,5 @@ gallery/how_to/work_with_microtvm/micro_tvmc.py
 
 gallery/logs/
 gallery/logs_*/
-gallery/debug_log/
+gallery/states/
+gallery/ansor_tasks_pkl/
