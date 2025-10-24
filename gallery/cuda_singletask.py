@@ -191,7 +191,7 @@ tasks, searchpolicy = make_task_policy(dag, key, target)
 
 def run_tuning():
     print("Begin tuning...")
-    measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=3, min_repeat_ms=300, timeout=100000)
+    measure_ctx = auto_scheduler.LocalRPCMeasureContext(repeat=3, min_repeat_ms=300, timeout=10000000)
     tuner = auto_scheduler.TaskScheduler(tasks, [1], tsv_log_path=paths["tsv"])
     tune_option = auto_scheduler.TuningOptions(
         num_measure_trials=2000,  # change this to 20000 to achieve the best performance

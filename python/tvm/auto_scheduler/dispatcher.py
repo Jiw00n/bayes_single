@@ -230,6 +230,8 @@ class ApplyHistoryBest(DispatchContext):
             if res.error_no != 0:
                 continue
 
+            # breakpoint()
+
             costs = [x.value for x in res.costs if isinstance(x, FloatImm)]
             cost = np.mean(costs)
 

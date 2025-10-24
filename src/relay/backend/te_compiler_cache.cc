@@ -723,10 +723,10 @@ class ScheduleBuilder : public ExprVisitor {
 
     int op_pattern = fpattern[op];
     if (!use_auto_scheduler_ && !database_.defined() && op_pattern >= kCommReduce) {
-      // ICHECK(!anchor_op_.defined() || anchor_op_pattern_ < kCommReduce)
-      //     << "Cannot apply TOPI schedule to a primitive function with two complicated ops"
-      //     << " anchor=" << anchor_op_ << " current=" << op;
-      std::cout << "Multiple anchors" << std::endl; 
+      ICHECK(!anchor_op_.defined() || anchor_op_pattern_ < kCommReduce)
+          << "Cannot apply TOPI schedule to a primitive function with two complicated ops"
+          << " anchor=" << anchor_op_ << " current=" << op;
+      // std::cout << "Multiple anchors" << std::endl; 
     }
     if (op_pattern >= anchor_op_pattern_) {
       anchor_op_ = op;

@@ -186,13 +186,13 @@ tvm_gallery = "/root/work/tvm-ansor/gallery"
 
 target = tvm.target.Target("cuda")
 dtype = "float32"
-os.makedirs(f"{tvm_gallery}/logs_schedule/multi-{network}", exist_ok=True)
+# os.makedirs(f"{tvm_gallery}/logs_json/multi-{network}", exist_ok=True)
 if measure:
     time = datetime.now().strftime("%m%d-%H%M")
-    log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/{network}-B{batch_size}-{time}.json"
+    log_file = f"{tvm_gallery}/logs_json/multi-{network}/{network}-B{batch_size}-{time}.json"
 else:
-    log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/{network}-B{batch_size}.json"
-# log_file = f"{tvm_gallery}/logs_schedule/multi-{network}/multi_tiny_conv_1-B1-0812_1124.json"
+    log_file = f"{tvm_gallery}/logs_json/multi-{network}/{network}-B{batch_size}.json"
+log_file = f"/root/work/tvm-ansor/gallery/logs_json/multi-resnet_18/resnet_18-B1.json"
 
 
 
@@ -205,15 +205,15 @@ time_start = time()
 
 import pickle
 
-no_pkl = True
+no_pkl = False
 
-if os.path.exists(f"{tvm_gallery}/tasks_pkl/{network}.pkl") and not no_pkl:
-    with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "rb") as f:
+if os.path.exists(f"{tvm_gallery}/ansor_tasks_pkl/{network}.pkl") and not no_pkl:
+    with open(f"{tvm_gallery}/ansor_tasks_pkl/{network}.pkl", "rb") as f:
         tasks, task_weights = pickle.load(f)
 elif not no_pkl:
     tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
-    os.makedirs("{tvm_gallery}/tasks_pkl", exist_ok=True)
-    with open(f"{tvm_gallery}/tasks_pkl/{network}.pkl", "wb") as f:
+    os.makedirs("{tvm_gallery}/ansor_tasks_pkl", exist_ok=True)
+    with open(f"{tvm_gallery}/ansor_tasks_pkl/{network}.pkl", "wb") as f:
         pickle.dump((tasks, task_weights), f)
 else:
     tasks, task_weights = auto_scheduler.extract_tasks(mod["main"], params, target)
@@ -245,7 +245,7 @@ def run_tuning():
 
 
 
-time_mid = time() - time_start
+# time_mid = time() - time_start
 
 results = []
 dev = tvm.device(str(target), 0)
@@ -264,7 +264,7 @@ for i, task in enumerate(tasks):
             
             lo = tvm.lower(sch, tensors, name=f"default{i}", simple_mode=True)
             rt_mod = tvm.build(lo, target=target)
-            print(f"Task {i} : Build successfully")
+            # print(f"Task {i} : Build successfully")
             # breakpoint()
             break
         except Exception as e:
@@ -274,13 +274,12 @@ for i, task in enumerate(tasks):
     evaluator = rt_mod.time_evaluator(f'default{i}', dev, number=10, repeat=3)
     res = evaluator(*tensors_nd).mean
     total = res * np.float64(task_weights[i])
-    print(f"{i+1}/{len(tasks)} latency (s) : {res:.8f} * {task_weights[i]} = {total:.8f}")
+    # print(f"{i+1}/{len(tasks)} latency (s) : {res:.8f} * {task_weights[i]} = {total:.8f}")
     results.append(total)
     
     
-print("all results:", results)
+# print("all results:", results)
 print(f"Sum (s) : {sum(results):.8f}")
-time_tvm_build = time() - time_start
 
 
 # breakpoint()
@@ -308,6 +307,3 @@ module.set_input("data", data_tvm)
 # Evaluate
 print("Evaluate inference time cost...")
 print(module.benchmark(dev, repeat=3, min_repeat_ms=500))
-
-print("Total(tvm build) time : ", time_tvm_build)
-print("Total(Graph executor) time : ", time() - time_start - (time_tvm_build - time_mid))

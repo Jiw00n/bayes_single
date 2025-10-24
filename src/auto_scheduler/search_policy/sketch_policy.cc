@@ -638,6 +638,8 @@ Array<State> SketchPolicyNode::EvolutionarySearch(const Array<State>& init_popul
 
   // A heap to keep the best states during evolution
   using StateHeapItem = std::pair<State, float>;
+
+  // cmp 조건에 맞게 min heap이 구성됨
   auto cmp = [](const StateHeapItem& left, const StateHeapItem& right) {
     return left.second > right.second;
   };

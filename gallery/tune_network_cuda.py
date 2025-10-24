@@ -105,8 +105,8 @@ layout = args.layout
 dtype = "float32"
 
 # tiny_conv_1, tiny_res, resnet_18, resnet_50
-network = "resnet_50"
-batch_size = 4
+network = "tiny_conv_1"
+batch_size = 1
 # layout = "NHWC"
 task_type = "multi"
 
@@ -192,7 +192,7 @@ def run_tuning():
     tuner.tune(tune_option)
 
 
-run_tuning()
+# run_tuning()
 
 
 
@@ -205,7 +205,7 @@ run_tuning()
 
 # Compile with the history best
 print("Compile...")
-with auto_scheduler.ApplyHistoryBest(paths["json"]):
+with auto_scheduler.ApplyHistoryBest(paths['json']):
     with tvm.transform.PassContext(opt_level=3, config={"relay.backend.use_auto_scheduler": True}):
         lib = relay.build(mod, target=target, params=params)
         # breakpoint()

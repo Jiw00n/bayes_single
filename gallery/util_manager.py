@@ -7,6 +7,8 @@ from tvm.relay.testing.init import create_workload
 from tvm import relay
 import json
 from tvm import auto_scheduler
+import re
+import random
 
 def get_network(name, batch_size, layout="NHWC", dtype="float32", num_classes=1000):
     """Get the symbol definition and random weight of a network"""
@@ -89,10 +91,13 @@ def get_arg(parser):
     parser.add_argument("--layout", type=str, help="Layout of the input data", default="NHWC")
     parser.add_argument("--timenow", type=str, help="Time string to identify the log file")
     parser.add_argument("--num-trials", type=str, help="Time string to identify the log file", default="2000")
-    parser.add_argument("--target", type=str, help="Time string to identify the log file", default="cuda")
+    parser.add_argument("--json", type=str, help="Time string to identify the log file", default="cuda")
     args = parser.parse_args()
 
     return args
+
+
+
 
 
 class PathManager:
@@ -152,6 +157,9 @@ class PathManager:
             paths["tsv"] = f"{tsv_tmp}-{timenow}.tsv"
             self.timenow = timenow
         
+        if self.args.json:
+            paths["json"] = self.args.json
+        
 
         
     def use_json(self, json_path):
@@ -170,6 +178,101 @@ class PathManager:
     def save_tasks_pkl(self, tasks, task_weights):
         with open(self.paths["tasks"], "wb") as f:
             pickle.dump((tasks, task_weights), f)
+
+    def random_sch_sel(self, workload_keys):
+        
+        
+        schedules = []
+        line_idxs = []
+        
+        with open(self.paths['json'], "r") as f:
+            lines = f.readlines()
+
+            for wk in workload_keys:
+                tmp_sch = []
+                for line_idx, line in enumerate(lines):
+                    json_data = json.loads(line)
+                    json_workload = json_data['i'][0][0]
+                    cost = json_data['r'][0]
+                    mean_cost = sum(cost) / len(cost)
+                    # breakpoint()
+                    if wk in json_workload and mean_cost < 1000:
+                        tmp_sch.append(json_data)
+                        line_idxs.append(line_idx)
+                # breakpoint()
+                # print(wk)
+                rd_idx = random.randint(0, len(tmp_sch)-1)
+                schedules.append(tmp_sch[rd_idx])
+                # breakpoint()
+
+
+        tmp_json = os.path.dirname(self.dirs['json'])+f"/tmp.json"
+
+        costs = []
+        with open(tmp_json, "w") as f:
+            for sch in schedules:
+                json.dump(sch, f)
+                f.write("\n")
+                cost = sch['r'][0]
+                mean_cost = sum(cost) / len(cost)
+                costs.append(mean_cost)
+
+        return tmp_json, costs, line_idxs
+
+
+    # 가장 변화율 높은 5개만 랜덤으로 선택
+    # 나머지는 best 스케줄로 선택
+    def random_sch_sel_top5(self, workload_keys):
+        
+        
+        schedules = {}
+        costs = {}
+        cost_diff = []
+        
+        with open(self.paths['json'], "r") as f:
+            lines = f.readlines()
+            
+
+            for wk_idx, wk in enumerate(workload_keys):
+                
+                tmp_costs = []
+                best_cost = 1e5
+                for line_idx, line in enumerate(lines):
+                    json_data = json.loads(line)
+                    json_workload = json_data['i'][0][0]
+                    cost = json_data['r'][0]
+                    mean_cost = sum(cost) / len(cost)
+
+                    if wk in json_workload and mean_cost < 1000:
+                        schedules[wk] = json_data
+                        json_data['line_idx'] = line_idx
+                        tmp_costs.append(mean_cost)
+                        if mean_cost < best_cost:
+                            best_cost = mean_cost
+
+
+                tmp_costs.sort()
+                costs[wk_idx] = tmp_costs
+                cost_diff.append(tmp_costs[-1] - tmp_costs[0])
+
+                rd_idx = random.randint(0, len(tmp_sch)-1)
+                schedules.append(tmp_sch[rd_idx])
+
+            # 가장 높은 변화율 5개 인덱스 구하기
+            top5_idxs = sorted(range(len(cost_diff)), key=lambda i: cost_diff[i], reverse=True)[:5]
+        
+        tmp_json = os.path.dirname(self.dirs['json'])+f"/tmp.json"
+
+        costs = []
+        with open(tmp_json, "w") as f:
+            for sch in schedules:
+                json.dump(sch, f)
+                f.write("\n")
+                cost = sch['r'][0]
+                mean_cost = sum(cost) / len(cost)
+                costs.append(mean_cost)
+
+        return tmp_json, costs, line_idxs
 
 
 class GDBManager:
