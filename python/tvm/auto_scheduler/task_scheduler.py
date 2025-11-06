@@ -360,9 +360,9 @@ class TaskScheduler:
                 f.write(state_str + "\n\n\n")
 
 
-        # breakpoint()
+        breakpoint()
         # file_name = "states/res_50/init_pop_12_dag_0.txt"
-        # init_pop = self.search_policies[0].SampleInitPop_Rule_tgt(12)[:1]
+        init_pop = self.search_policies[0].SampleInitPop_Rule_tgt(123)[:1]
         # with open(file_name, "w") as f:
         #     f.write(f"{self.search_policies[0].search_task.desc}\n")
         #     f.write(f"{self.search_policies[0].search_task.workload_key}\n")

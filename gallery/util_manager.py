@@ -86,12 +86,13 @@ def get_network(name, batch_size, layout="NHWC", dtype="float32", num_classes=10
 
 def get_arg(parser):
     
-    parser.add_argument("--network", type=str, help="Name of the network", default="tiny_conv_1")
+    parser.add_argument("--network", type=str, help="Name of the network", default="resnet_18")
     parser.add_argument("--batch_size", type=int, help="Batch size", default=1)
     parser.add_argument("--layout", type=str, help="Layout of the input data", default="NHWC")
     parser.add_argument("--timenow", type=str, help="Time string to identify the log file")
     parser.add_argument("--num-trials", type=str, help="Time string to identify the log file", default="2000")
-    parser.add_argument("--json", type=str, help="Time string to identify the log file", default="cuda")
+    parser.add_argument("--json", type=str, help="Time string to identify the log file")
+    
     args = parser.parse_args()
 
     return args
@@ -101,10 +102,9 @@ def get_arg(parser):
 
 
 class PathManager:
-    def __init__(self, get_pkl, task_type, network, input_shape, args, gdb_mode=None):
+    def __init__(self, get_pkl, network, input_shape, args, gdb_mode=None):
         self.tvm_home = os.environ.get("TVM_HOME")
         self.gallery_path = f"{self.tvm_home}/gallery"
-        self.task_type = task_type
 
         self.network = network
         self.inp_shape_str = str(input_shape).replace(" ", "")
@@ -118,25 +118,25 @@ class PathManager:
         self.get_dirs()
         self.get_paths()
 
+
         if gdb_mode == "1":
-            GDBManager.save_cur_info(task_type, network, self.inp_shape_str, self.timenow)
+            GDBManager.save_cur_info(network, self.inp_shape_str, self.timenow)
 
 
     def get_dirs(self):
 
         dirs = self.dirs
-        dirs["json"] = f"{self.gallery_path}/logs_json/{self.task_type}-{self.network}"
-        dirs["tsv"] = f"{self.gallery_path}/logs_tsv/{self.task_type}-{self.network}"
+        dirs["json"] = f"{self.gallery_path}/logs_json/{self.network}"
+        dirs["tsv"] = f"{self.gallery_path}/logs_tsv/{self.network}"
         os.makedirs(dirs["json"], exist_ok=True)
         os.makedirs(dirs["tsv"], exist_ok=True)
 
 
-        if self.task_type == "multi":
-            dirs["tasks"] = f"{self.gallery_path}/ansor_tasks_pkl"
+        dirs["tasks"] = f"{self.gallery_path}/ansor_tasks_pkl"
 
-            if self.get_pkl:
-                os.makedirs(dirs["tasks"], exist_ok=True)
-                self.paths["tasks"] = f"{dirs['tasks']}/{self.network}-{self.inp_shape_str}.pkl"
+        if self.get_pkl:
+            os.makedirs(dirs["tasks"], exist_ok=True)
+            self.paths["tasks"] = f"{dirs['tasks']}/{self.network}-{self.inp_shape_str}.pkl"
 
 
 
@@ -179,100 +179,9 @@ class PathManager:
         with open(self.paths["tasks"], "wb") as f:
             pickle.dump((tasks, task_weights), f)
 
-    def random_sch_sel(self, workload_keys):
-        
-        
-        schedules = []
-        line_idxs = []
-        
-        with open(self.paths['json'], "r") as f:
-            lines = f.readlines()
-
-            for wk in workload_keys:
-                tmp_sch = []
-                for line_idx, line in enumerate(lines):
-                    json_data = json.loads(line)
-                    json_workload = json_data['i'][0][0]
-                    cost = json_data['r'][0]
-                    mean_cost = sum(cost) / len(cost)
-                    # breakpoint()
-                    if wk in json_workload and mean_cost < 1000:
-                        tmp_sch.append(json_data)
-                        line_idxs.append(line_idx)
-                # breakpoint()
-                # print(wk)
-                rd_idx = random.randint(0, len(tmp_sch)-1)
-                schedules.append(tmp_sch[rd_idx])
-                # breakpoint()
 
 
-        tmp_json = os.path.dirname(self.dirs['json'])+f"/tmp.json"
 
-        costs = []
-        with open(tmp_json, "w") as f:
-            for sch in schedules:
-                json.dump(sch, f)
-                f.write("\n")
-                cost = sch['r'][0]
-                mean_cost = sum(cost) / len(cost)
-                costs.append(mean_cost)
-
-        return tmp_json, costs, line_idxs
-
-
-    # 가장 변화율 높은 5개만 랜덤으로 선택
-    # 나머지는 best 스케줄로 선택
-    def random_sch_sel_top5(self, workload_keys):
-        
-        
-        schedules = {}
-        costs = {}
-        cost_diff = []
-        
-        with open(self.paths['json'], "r") as f:
-            lines = f.readlines()
-            
-
-            for wk_idx, wk in enumerate(workload_keys):
-                
-                tmp_costs = []
-                best_cost = 1e5
-                for line_idx, line in enumerate(lines):
-                    json_data = json.loads(line)
-                    json_workload = json_data['i'][0][0]
-                    cost = json_data['r'][0]
-                    mean_cost = sum(cost) / len(cost)
-
-                    if wk in json_workload and mean_cost < 1000:
-                        schedules[wk] = json_data
-                        json_data['line_idx'] = line_idx
-                        tmp_costs.append(mean_cost)
-                        if mean_cost < best_cost:
-                            best_cost = mean_cost
-
-
-                tmp_costs.sort()
-                costs[wk_idx] = tmp_costs
-                cost_diff.append(tmp_costs[-1] - tmp_costs[0])
-
-                rd_idx = random.randint(0, len(tmp_sch)-1)
-                schedules.append(tmp_sch[rd_idx])
-
-            # 가장 높은 변화율 5개 인덱스 구하기
-            top5_idxs = sorted(range(len(cost_diff)), key=lambda i: cost_diff[i], reverse=True)[:5]
-        
-        tmp_json = os.path.dirname(self.dirs['json'])+f"/tmp.json"
-
-        costs = []
-        with open(tmp_json, "w") as f:
-            for sch in schedules:
-                json.dump(sch, f)
-                f.write("\n")
-                cost = sch['r'][0]
-                mean_cost = sum(cost) / len(cost)
-                costs.append(mean_cost)
-
-        return tmp_json, costs, line_idxs
 
 
 class GDBManager:
@@ -295,7 +204,7 @@ class GDBManager:
                 with open(f"/tmp/last_info.json", "r") as f:
                     try:
                         last_info = json.load(f)
-                        gdb_log_dir = f"{self.gdb_dir}/{last_info['task_type']}-{last_info['network']}"
+                        gdb_log_dir = f"{self.gdb_dir}/{last_info['network']}"
                         os.makedirs(gdb_log_dir, exist_ok=True)
                         move_path = f"{gdb_log_dir}/{last_info['input_shape']}-{last_info['timenow']}.log"
                         shutil.copy2(self.cur_gdb_path, move_path)
@@ -307,9 +216,8 @@ class GDBManager:
 
 
     @staticmethod
-    def save_cur_info(task_type, network, inp_shape_str, timenow):
+    def save_cur_info(network, inp_shape_str, timenow):
         current_info = {
-            "task_type": task_type,
             "network": network,
             "input_shape": inp_shape_str,
             "timenow": timenow
@@ -318,3 +226,217 @@ class GDBManager:
         print("Save current info to /tmp/last_info.json")
         with open("/tmp/last_info.json", "w") as f:
             json.dump(current_info, f)
+
+
+
+
+class ScheduleSelector:
+    def __init__(self, tasks_info, path_manager):
+        self.tasks_info = tasks_info
+        self.paths = path_manager.paths
+        self.dirs = path_manager.dirs
+
+
+    def load_rec_only_high(self, percent=0.05):
+        tasks_info = self.tasks_info
+        
+        records = {}            # records[wk] = [(json_data, mean_cost), ...]
+        
+        with open(self.paths['json'], "r") as f:
+            lines = f.readlines()
+
+            for wk_idx, wk in enumerate(tasks_info):
+                records[wk] = []
+                
+                for line_idx, line in enumerate(lines):
+                    json_data = json.loads(line)
+                    json_workload = json_data['i'][0][0]
+                    cost = json_data['r'][0]
+                    mean_cost = sum(cost) / len(cost)
+
+                    if wk in json_workload and mean_cost < 1000:
+                        records[wk].append((json_data, mean_cost, line_idx))
+
+                records[wk].sort(key=lambda x: x[1])
+                print(len(records[wk]), end=" - ")
+                records[wk] = records[wk][:int(len(records[wk]) * percent)]  # 상위 percent%만 사용
+                print(len(records[wk]))
+
+        breakpoint()
+        return records
+
+
+    def random_look4_better(self, records, seen=None, best=False):
+        tasks_info = self.tasks_info
+
+        selected_rec_cost  = 0
+        line_indices = []
+
+        tmp_json = os.path.dirname(self.dirs['json'])+f"/tmp.json"
+        print("Selected workloads recorded cost (ms) : ", end="")
+        
+        if seen is not None:
+            seen_indices = [exp["Line_indices"] for exp in seen]
+        else:
+            seen_indices = []
+        
+        while True:
+            with open(tmp_json, "w") as f:
+                for task_idx, wk in enumerate(tasks_info):
+                    # breakpoint()
+                    rd_rec = random.choice(records[wk])
+                    if best:
+                        rd_rec = records[wk][0]  # best 스케줄
+                    sch = rd_rec[0]  # 랜덤 스케줄
+                    cost = rd_rec[1]
+                    line_idx = rd_rec[2]
+
+                    print(f"{cost*1000:.4f}", end="")
+                    if task_idx != len(tasks_info)-1:
+                        print(" + ", end="")
+                    selected_rec_cost += cost
+                    line_indices.append(line_idx)
+                        
+
+                    json.dump(sch, f)
+                    f.write("\n")
+            if line_indices not in seen_indices:
+                break
+
+
+        selected_total_cost = selected_rec_cost*1000
+        print(f" = {selected_total_cost:.4f} ms")
+        return tmp_json, selected_total_cost, line_indices
+
+    def all_look4_better(self, records, cnt):
+        
+        progress = 0
+        schedule_indices = {}
+        tasks_info = self.tasks_info
+        for task_idx, wk in enumerate(tasks_info):
+            schedule_indices[wk] = 0
+
+        selected_rec_cost  = 0
+        line_indices = []
+
+        tmp_json = os.path.dirname(self.dirs['json'])+f"/tmp.json"
+        print("Selected workloads recorded cost (ms) : ", end="")
+        with open(tmp_json, "w") as f:
+            for task_idx, wk in enumerate(tasks_info):
+                
+                while len(records[wk]) - 1 > schedule_indices[wk] and progress < cnt:
+                    schedule_indices[wk] += 1
+                    progress += 1
+                rd_rec = records[wk][schedule_indices[wk]]
+                sch = rd_rec[0]
+                cost = rd_rec[1]
+                line_idx = rd_rec[2]
+
+                print(f"{cost*1000:.4f}", end="")
+                if task_idx != len(tasks_info)-1:
+                    print(" + ", end="")
+                selected_rec_cost += cost
+                line_indices.append(line_idx)
+                    
+
+                json.dump(sch, f)
+                f.write("\n")
+        # breakpoint()
+
+        selected_total_cost = selected_rec_cost*1000
+        print(f" = {selected_total_cost:.4f} ms")
+        return tmp_json, selected_total_cost, line_indices
+
+
+    # 가장 변화율 높은 k개만 랜덤으로 선택
+    # 나머지는 best 스케줄로 선택
+    def load_rec(self, select_type="all"):
+        
+        # 1. 각 워크로드별로 비용 변화율 구하기 (최대 - 최소)
+            # a. 각 워크로드에서 모든 (스케줄, cost) 수집
+            # b. cost를 기준으로 정렬 후 변화율 계산
+        # 2. 해당 인덱스 워크로드는 랜덤 스케줄 선택, 나머지는 best 스케줄 선택
+
+        tasks_info = self.tasks_info
+        if select_type.startswith("top-"):
+            select_num = int(select_type.split("-")[1])
+        elif select_type.startswith("random-"):
+            select_num = int(select_type.split("-")[1])
+        elif select_type == "all":
+            select_num = len(tasks_info)
+        
+        
+        records = {}            # records[wk] = [(json_data, mean_cost), ...]
+        cost_diff = {}
+        
+        with open(self.paths['json'], "r") as f:
+            lines = f.readlines()
+
+            for wk_idx, wk in enumerate(tasks_info):
+                records[wk] = []
+                
+                for line in lines:
+                    json_data = json.loads(line)
+                    json_workload = json_data['i'][0][0]
+                    cost = json_data['r'][0]
+                    mean_cost = sum(cost) / len(cost)
+
+                    if wk in json_workload and mean_cost < 1000:
+                        records[wk].append((json_data, mean_cost))
+
+                records[wk].sort(key=lambda x: x[1])
+                cost_diff[wk] = records[wk][-1][1] - records[wk][1][1]
+
+        if select_type.startswith("random-"):
+            selected_wks = random.sample(list(tasks_info.keys()), select_num)
+            selected_diff = {}
+            for wk in selected_wks:
+                selected_diff[wk] = cost_diff[wk]
+        else:
+            selected_diff = dict(sorted(cost_diff.items(), key=lambda x: x[1], reverse=True)[:select_num])
+
+        print("\n"+"="*40)
+        print(f"{select_type} schedule selection")
+        print("Workloads with highest cost differences between best and worst schedules : ")
+        for wk, diff in selected_diff.items():
+            print(f"{wk}({tasks_info[wk]}) : {diff * 1000:.4f} ms")
+            print("Schedule length : ", len(records[wk]))
+
+        return records, selected_diff
+
+
+    def random_sch(self, rec):
+
+        tasks_info = self.tasks_info
+        records, diff_selected_wk = rec
+        rec_costs = []
+        selected_rec_costs = []
+
+
+        tmp_json = os.path.dirname(self.dirs['json'])+f"/tmp.json"
+        with open(tmp_json, "w") as f:
+            for wk in tasks_info:
+                # best 스케줄 idx = 0
+                sch_idx = 0
+                
+                if wk in diff_selected_wk:
+                    sch_idx = random.randint(0, len(records[wk])-1)
+                    selected_rec_costs.append(records[wk][sch_idx][1])
+                    
+
+                sch = records[wk][sch_idx][0]  # best 스케줄
+                cost = records[wk][sch_idx][1]
+                rec_costs.append(cost)
+
+                json.dump(sch, f)
+                f.write("\n")
+
+        print("Selected workloads recorded cost (ms) : ", end="")
+        for idx, c in enumerate(selected_rec_costs):
+            print(f"{c*1000:.4f}", end="")
+            if idx != len(selected_rec_costs)-1:
+                print(" + ", end="")
+
+        selected_total_cost = sum(selected_rec_costs)*1000
+        print(f" = {selected_total_cost:.4f} ms")
+        return tmp_json, rec_costs, selected_total_cost

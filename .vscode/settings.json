@@ -75,6 +75,8 @@
         "locale": "cpp",
         "gdb_console": "cpp"
     },
-
+    "jupyter.jupyterServerType": "local",
+    "python.defaultInterpreterPath": "/root/work/venv/bin/python",
+    
 
 }

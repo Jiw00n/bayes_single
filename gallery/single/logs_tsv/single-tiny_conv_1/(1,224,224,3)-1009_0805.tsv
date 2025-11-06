@@ -1,0 +1,5 @@
+ElapsedTime(s)	238	EstimatedLatency(ms)	0.624	Trials	64
+ElapsedTime(s)	475	EstimatedLatency(ms)	0.624	Trials	128
+ElapsedTime(s)	668	EstimatedLatency(ms)	0.624	Trials	192
+ElapsedTime(s)	852	EstimatedLatency(ms)	0.624	Trials	256
+ElapsedTime(s)	1019	EstimatedLatency(ms)	0.624	Trials	320

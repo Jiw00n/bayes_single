@@ -1,0 +1,776 @@
+vm_mod_fused_nn_conv2d_add_nn_relu_5
+["6b1be664713a805362b4e54831a48b81", [4, 28, 28, 512], [1, 1, 512, 256], [1, 1, 1, 256], [4, 14, 14, 256]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,112)
+  threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,32)
+    conv2d_nhwc auto_unroll: 512
+    for rc.0 (0,64)
+      for ax0@ax1@ax2@ax3@.0.0 (0,32)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+          p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,7)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+          pad_temp.shared = ...
+      for rc.1 (0,2)
+        for xx.3 (0,7)
+          for ff.3 (0,8)
+            for rc.2 (0,4)
+              conv2d_nhwc = ...
+    for ax2.3 (0,7)
+      for ax3.3 (0,8)
+        T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add
+["3060808fc5c74e18b1276729071fbae0", [4, 56, 56, 64], [1, 1, 64, 256], [4, 56, 56, 256], [4, 56, 56, 256]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,784)
+  threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,128)
+    conv2d_nhwc auto_unroll: 512
+    for rc.0 (0,32)
+      threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,128)
+        p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,2)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,128)
+          pad_temp.shared = ...
+      for nn.3 (0,2)
+        for xx.3 (0,4)
+          for ff.3 (0,4)
+            for rc.2 (0,2)
+              conv2d_nhwc = ...
+    for ax0.3 (0,2)
+      for ax2.3 (0,4)
+        for ax3.3 (0,4)
+          T_add = ...
+
+
+
+vm_mod_fused_nn_conv2d
+["2d10de6646307f0e3e5cf4b31c20e69b", [4, 56, 56, 64], [1, 1, 64, 256], [4, 56, 56, 256]]
+Placeholder: p0, p1
+blockIdx.x nn.0@yy.0@xx.0@ff.0@ (0,224)
+  vthread nn.1@yy.1@xx.1@ff.1@ (0,2)
+    threadIdx.x nn.2@yy.2@xx.2@ff.2@ (0,32)
+      conv2d_nhwc.local auto_unroll: 16
+      for rc.0 (0,4)
+        for ax0@ax1@ax2@ax3@.0.0 (0,16)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,224)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+            pad_temp.shared = ...
+        for rc.1 (0,8)
+          for xx_c.3 (0,7)
+            for ff_c.3 (0,2)
+              for rc.2 (0,2)
+                for nn_c.4 (0,2)
+                  for yy_c.4 (0,4)
+                    for ff_c.4 (0,2)
+                      conv2d_nhwc.local = ...
+      for nn.3 (0,2)
+        for yy.3 (0,4)
+          for xx.3 (0,7)
+            for ff.3 (0,4)
+              conv2d_nhwc = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_nn_relu_1
+["09e07501e01326d2ecfe1206c3ba3c90", [4, 56, 56, 64], [1, 1, 64, 64], [1, 1, 1, 64], [4, 56, 56, 64]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,14)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,2)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,224)
+      conv2d_nhwc auto_unroll: 16
+      for rc.0 (0,8)
+        for ax0@ax1@ax2@ax3@.0.0 (0,3)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,224)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,32)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,224)
+            pad_temp.shared = ...
+        for rc.1 (0,4)
+          for nn.3 (0,2)
+            for xx.3 (0,4)
+              for ff.3 (0,2)
+                for rc.2 (0,2)
+                  for ff.4 (0,8)
+                    conv2d_nhwc = ...
+      for ax0.3 (0,2)
+        for ax2.3 (0,4)
+          for ax3.3 (0,16)
+            T_relu = ...
+
+
+
+vm_mod_fused_nn_dense_add
+["023dee82f41c4b3ee991e7ec3fe00350", [4, 2048], [1000, 2048], [1, 1000], [4, 1000]]
+Placeholder: p0, p1, p2
+vthread ax0.1@ax1.1@ (0,8)
+  threadIdx.x ax0.2@ax1.2@ (0,250)
+    T_matmul_NT auto_unroll: 1024
+    for k.0 (0,512)
+      for ax0@ax1@.0.0 (0,16)
+        threadIdx.x ax0@ax1@.0.1 (0,250)
+          p1.shared = ...
+      threadIdx.x ax0@ax1@.0.1 (0,250)
+        p0.shared = ...
+      for k.1 (0,2)
+        for i0.3 (0,2)
+          for k.2 (0,2)
+            T_matmul_NT = ...
+    for ax0.3 (0,2)
+      T_add = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_add_nn_relu
+["788bb2a1e3d91c00e6bcf2af3d2c9a21", [4, 56, 56, 64], [1, 1, 64, 256], [4, 56, 56, 256], [1, 1, 1, 256], [4, 56, 56, 256]]
+Placeholder: p0, p1, p2, p3
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,896)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,8)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,112)
+      conv2d_nhwc auto_unroll: 64
+      for rc.0 (0,2)
+        for ax0@ax1@ax2@ax3@.0.0 (0,5)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,64)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            pad_temp.shared = ...
+        for rc.1 (0,4)
+          for rc.2 (0,8)
+            for nn.4 (0,2)
+              for ff.4 (0,2)
+                conv2d_nhwc = ...
+      for ax0.3 (0,2)
+        for ax3.3 (0,2)
+          T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_3
+["3060808fc5c74e18b1276729071fbae0", [4, 7, 7, 512], [1, 1, 512, 2048], [4, 7, 7, 2048], [4, 7, 7, 2048]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,392)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,8)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,128)
+      conv2d_nhwc auto_unroll: 16
+      for rc.0 (0,256)
+        for ax0@ax1@ax2@ax3@.0.0 (0,4)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,128)
+            p1.shared = ...
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,128)
+          pad_temp.shared = ...
+        for rc.2 (0,2)
+          conv2d_nhwc = ...
+      T_add = ...
+
+
+
+vm_mod_fused_nn_global_avg_pool2d
+["8c53ca2904398da2889aa7508082d7bb", [4, 7, 7, 2048], [4, 1, 1, 2048]]
+Placeholder: p0
+blockIdx.x ax0@ax1@ax2@ax3@.0 (0,256)
+  threadIdx.x ax0@ax1@ax2@ax3@.1 (0,32)
+    for rv0 (0,7)
+      for rv1 (0,7)
+        adaptive_pool_sum = ...
+blockIdx.x ax0@ax1@ax2@ax3@.0 (0,256)
+  threadIdx.x ax0@ax1@ax2@ax3@.1 (0,32)
+    adaptive_pool_avg = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_nn_relu_8
+["09e07501e01326d2ecfe1206c3ba3c90", [4, 7, 7, 2048], [1, 1, 2048, 512], [1, 1, 1, 512], [4, 7, 7, 512]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,2)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,2)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,32)
+      conv2d_nhwc auto_unroll: 1024
+      for rc.0 (0,512)
+        for ax0@ax1@ax2@ax3@.0.0 (0,64)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,13)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+            pad_temp.shared = ...
+        for rc.1 (0,2)
+          for nn.3 (0,2)
+            for yy.3 (0,7)
+              for ff.3 (0,4)
+                for rc.2 (0,2)
+                  for xx.4 (0,7)
+                    for ff.4 (0,2)
+                      conv2d_nhwc = ...
+      for ax0.3 (0,2)
+        for ax1.3 (0,7)
+          for ax2.3 (0,7)
+            for ax3.3 (0,8)
+              T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_3
+["0fad1b42d0d33418e0a8d15d3bbad3c9", [4, 14, 14, 1024], [1, 1, 1024, 2048], [4, 7, 7, 2048]]
+Placeholder: p0, p1
+blockIdx.x nn.0@yy.0@xx.0@ff.0@ (0,32)
+  threadIdx.x nn.2@yy.2@xx.2@ff.2@ (0,896)
+    conv2d_nhwc.local auto_unroll: 1024
+    for rc.0 (0,64)
+      for ax0@ax1@ax2@ax3@.0.0 (0,2)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,896)
+          p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,13)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,896)
+          pad_temp.shared = ...
+      for rc.1 (0,2)
+        for ff_c.3 (0,2)
+          for rc.2 (0,8)
+            for yy_c.4 (0,7)
+              conv2d_nhwc.local = ...
+    for yy.3 (0,7)
+      for ff.3 (0,2)
+        conv2d_nhwc = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_nn_relu_4
+["09e07501e01326d2ecfe1206c3ba3c90", [4, 28, 28, 512], [1, 1, 512, 128], [1, 1, 1, 128], [4, 28, 28, 128]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,4)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,8)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,64)
+      for rc.0 (0,64)
+        for ax0@ax1@ax2@ax3@.0.0 (0,16)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,64)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,98)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,64)
+            pad_temp.shared = ...
+        for rc.1 (0,4)
+          for yy.3 (0,7)
+            for ff.3 (0,2)
+              for rc.2 (0,2)
+                for nn.4 (0,2)
+                  for xx.4 (0,7)
+                    conv2d_nhwc = ...
+      for ax0.3 (0,2)
+        for ax1.3 (0,7)
+          for ax2.3 (0,7)
+            for ax3.3 (0,2)
+              T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_1
+["0fad1b42d0d33418e0a8d15d3bbad3c9", [4, 56, 56, 256], [1, 1, 256, 512], [4, 28, 28, 512]]
+Placeholder: p0, p1
+blockIdx.x nn.0@yy.0@xx.0@ff.0@ (0,16)
+  threadIdx.x nn.2@yy.2@xx.2@ff.2@ (0,224)
+    conv2d_nhwc.local auto_unroll: 1024
+    for rc.0 (0,256)
+      threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,224)
+        p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,27)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,224)
+          pad_temp.shared = ...
+      for nn_c.3 (0,4)
+        for yy_c.3 (0,14)
+          for ff_c.3 (0,8)
+            conv2d_nhwc.local = ...
+    for nn.3 (0,4)
+      for yy.3 (0,14)
+        for ff.3 (0,8)
+          conv2d_nhwc = ...
+
+
+
+vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_3
+["13cc5e507bbd66ebf3bb6986bf708543", [4, 7, 7, 512], [4, 4, 512, 512], [1, 1, 1, 512], [4, 7, 7, 512]]
+Placeholder: p0, p1, p2
+data_pack auto_unroll: 512
+blockIdx.x p.0@ci.0@p.1@ci.1@.0 (0,1024)
+  threadIdx.x p.0@ci.0@p.1@ci.1@.1 (0,32)
+    for eps (0,4)
+      for nu (0,4)
+        input_tile = ...
+    unroll eps (0,4)
+      unroll nu (0,4)
+        unroll r_a (0,4)
+          unroll r_b (0,4)
+            data_pack = ...
+blockIdx.x eps.0@nu.0@p.0@co.0@ (0,64)
+  vthread eps.1@nu.1@p.1@co.1@ (0,4)
+    threadIdx.x eps.2@nu.2@p.2@co.2@ (0,32)
+      bgemm.local auto_unroll: 64
+      for ci.0 (0,16)
+        for ax0@ax1@ax2@ax3@.0.0 (0,256)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,128)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+            data_pack.shared = ...
+        for ci.1 (0,16)
+          for p_c.3 (0,4)
+            for co_c.3 (0,8)
+              for ci.2 (0,2)
+                for co_c.4 (0,2)
+                  bgemm.local = ...
+      for p.3 (0,4)
+        for co.3 (0,16)
+          bgemm = ...
+inverse auto_unroll: 512
+blockIdx.x p.0@co.0@p.1@co.1@.0 (0,1024)
+  threadIdx.x p.0@co.0@p.1@co.1@.1 (0,32)
+    unroll vh (0,2)
+      unroll vw (0,2)
+        unroll r_a (0,4)
+          unroll r_b (0,4)
+            inverse = ...
+blockIdx.x ax0@ax1@ax2@ax3@.0 (0,3136)
+  threadIdx.x ax0@ax1@ax2@ax3@.1 (0,32)
+    T_relu = ...
+
+
+
+vm_mod_fused_nn_softmax
+["7d79c516e212fe1d73f5dbb90eaca2cf", [4, 1000], [4, 1000]]
+Placeholder: p0
+blockIdx.x i0 (0,4)
+  T_softmax_expsum auto_unroll: 16
+  for k.0 (0,32)
+    threadIdx.x k.1 (0,32)
+      T_softmax_expsum = ...
+  for k.0 (0,32)
+    threadIdx.x k.1 (0,32)
+      T_softmax_maxelem = ...
+  for i1.0 (0,32)
+    threadIdx.x i1.1 (0,32)
+      T_softmax_norm = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_2
+["3060808fc5c74e18b1276729071fbae0", [4, 14, 14, 256], [1, 1, 256, 1024], [4, 14, 14, 1024], [4, 14, 14, 1024]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,224)
+  threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,128)
+    conv2d_nhwc auto_unroll: 512
+    for rc.0 (0,64)
+      for ax0@ax1@ax2@ax3@.0.0 (0,2)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,128)
+          p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,2)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,128)
+          pad_temp.shared = ...
+      for rc.1 (0,4)
+        for nn.3 (0,4)
+          for yy.3 (0,7)
+            conv2d_nhwc = ...
+    for ax0.3 (0,4)
+      for ax1.3 (0,7)
+        T_add = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_nn_relu
+["fa2e75e3e9bf628f3f5f03bb43c15a98", [4, 224, 224, 3], [7, 7, 3, 64], [1, 1, 1, 64], [4, 112, 112, 64]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,224)
+  threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,256)
+    conv2d_nhwc auto_unroll: 1024
+    for rc.0 (0,3)
+      for ax0@ax1@ax2@ax3@.0.0 (0,7)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,256)
+          p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,10)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,256)
+          pad_temp.shared = ...
+      for ry.2 (0,7)
+        for rx.2 (0,7)
+          for yy.4 (0,7)
+            for xx.4 (0,4)
+              for ff.4 (0,2)
+                conv2d_nhwc = ...
+    for ax1.3 (0,7)
+      for ax2.3 (0,4)
+        for ax3.3 (0,2)
+          T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_nn_relu_7
+["6b1be664713a805362b4e54831a48b81", [4, 14, 14, 1024], [1, 1, 1024, 512], [1, 1, 1, 512], [4, 7, 7, 512]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,16)
+  threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,784)
+    conv2d_nhwc auto_unroll: 16
+    for rc.0 (0,128)
+      threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,784)
+        p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,7)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,784)
+          pad_temp.shared = ...
+      for rc.1 (0,8)
+        for ff.3 (0,4)
+          for nn.4 (0,2)
+            conv2d_nhwc = ...
+    for ax0.3 (0,2)
+      for ax3.3 (0,4)
+        T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_add_nn_relu_1
+["788bb2a1e3d91c00e6bcf2af3d2c9a21", [4, 28, 28, 128], [1, 1, 128, 512], [4, 28, 28, 512], [1, 1, 1, 512], [4, 28, 28, 512]]
+Placeholder: p0, p1, p2, p3
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,128)
+  threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,256)
+    conv2d_nhwc auto_unroll: 64
+    for rc.0 (0,4)
+      for ax0@ax1@ax2@ax3@.0.0 (0,32)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,256)
+          p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,7)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,256)
+          pad_temp.shared = ...
+      for rc.1 (0,8)
+        for yy.3 (0,7)
+          for xx.3 (0,7)
+            for rc.2 (0,4)
+              conv2d_nhwc = ...
+    for ax1.3 (0,7)
+      for ax2.3 (0,7)
+        T_relu = ...
+
+
+
+vm_mod_fused_nn_max_pool2d_add_nn_relu
+["519b639dca3d22745af17e71ad741e4b", [4, 112, 112, 64], [1, 1, 1, 64], [4, 56, 56, 64]]
+Placeholder: p0, p1
+pool_max auto_unroll: 16
+blockIdx.x ax0@ax1@ax2@ax3@.0 (0,25088)
+  threadIdx.x ax0@ax1@ax2@ax3@.1 (0,32)
+    for rv0 (0,3)
+      for rv1 (0,3)
+        pool_max = ...
+blockIdx.x ax0@ax1@ax2@ax3@.0 (0,25088)
+  threadIdx.x ax0@ax1@ax2@ax3@.1 (0,32)
+    T_relu = ...
+
+
+
+vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1
+["7033b63285cafd10857106933818dddc", [4, 28, 28, 128], [4, 4, 128, 128], [1, 1, 1, 128], [4, 28, 28, 128]]
+Placeholder: p0, p1, p2
+data_pack auto_unroll: 1024
+blockIdx.x p.0@ci.0@p.1@ci.1@.0 (0,3136)
+  threadIdx.x p.0@ci.0@p.1@ci.1@.1 (0,32)
+    for eps (0,4)
+      for nu (0,4)
+        input_tile = ...
+    unroll eps (0,4)
+      unroll nu (0,4)
+        unroll r_a (0,4)
+          unroll r_b (0,4)
+            data_pack = ...
+blockIdx.x eps.0@nu.0@p.0@co.0@ (0,3136)
+  threadIdx.x eps.2@nu.2@p.2@co.2@ (0,64)
+    bgemm.local auto_unroll: 1024
+    for ci.0 (0,2)
+      for ax0@ax1@ax2@ax3@.0.0 (0,128)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,64)
+          p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,64)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,64)
+          data_pack.shared = ...
+      for ci.1 (0,16)
+        for p_c.3 (0,4)
+          for ci.2 (0,4)
+            for co_c.4 (0,2)
+              bgemm.local = ...
+    for p.3 (0,4)
+      for co.3 (0,2)
+        bgemm = ...
+inverse auto_unroll: 64
+blockIdx.x p.0@co.0@p.1@co.1@.0 (0,3136)
+  threadIdx.x p.0@co.0@p.1@co.1@.1 (0,32)
+    unroll vh (0,2)
+      unroll vw (0,2)
+        unroll r_a (0,4)
+          unroll r_b (0,4)
+            inverse = ...
+blockIdx.x ax0@ax1@ax2@ax3@.0 (0,12544)
+  threadIdx.x ax0@ax1@ax2@ax3@.1 (0,32)
+    T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_nn_relu_3
+["6b1be664713a805362b4e54831a48b81", [4, 56, 56, 256], [1, 1, 256, 128], [1, 1, 1, 128], [4, 28, 28, 128]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,8)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,2)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,112)
+      for rc.0 (0,256)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+          p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,27)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            pad_temp.shared = ...
+        for nn.3 (0,2)
+          for yy.3 (0,2)
+            for ff.3 (0,2)
+              for nn.4 (0,2)
+                for yy.4 (0,7)
+                  for ff.4 (0,2)
+                    conv2d_nhwc = ...
+      for ax0.3 (0,4)
+        for ax1.3 (0,14)
+          for ax3.3 (0,4)
+            T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_multiply_add_nn_relu
+["6ff9a916d584cc7a590258f50b6c18b7", [4, 7, 7, 512], [1, 1, 512, 2048], [4, 7, 7, 2048], [1, 1, 1, 2048], [1, 1, 1, 2048], [4, 7, 7, 2048]]
+Placeholder: p0, p1, p2, p3, p4
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,28)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,4)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,224)
+      conv2d_nhwc auto_unroll: 64
+      for rc.0 (0,256)
+        for ax0@ax1@ax2@ax3@.0.0 (0,10)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,224)
+            p1.shared = ...
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,224)
+          pad_temp.shared = ...
+        for ff.3 (0,16)
+          for rc.2 (0,2)
+            conv2d_nhwc = ...
+      for ax3.3 (0,16)
+        T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_1
+["3060808fc5c74e18b1276729071fbae0", [4, 28, 28, 128], [1, 1, 128, 512], [4, 28, 28, 512], [4, 28, 28, 512]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,28)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,8)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,112)
+      conv2d_nhwc auto_unroll: 512
+      for rc.0 (0,16)
+        for ax0@ax1@ax2@ax3@.0.0 (0,19)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,16)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            pad_temp.shared = ...
+        for rc.1 (0,8)
+          for yy.3 (0,2)
+            for ff.3 (0,2)
+              for nn.4 (0,2)
+                for yy.4 (0,2)
+                  for ff.4 (0,4)
+                    conv2d_nhwc = ...
+      for ax0.3 (0,2)
+        for ax1.3 (0,4)
+          for ax3.3 (0,8)
+            T_add = ...
+
+
+
+vm_mod_fused_nn_conv2d_2
+["0fad1b42d0d33418e0a8d15d3bbad3c9", [4, 28, 28, 512], [1, 1, 512, 1024], [4, 14, 14, 1024]]
+Placeholder: p0, p1
+blockIdx.x nn.0@yy.0@xx.0@ff.0@ (0,56)
+  threadIdx.x nn.2@yy.2@xx.2@ff.2@ (0,32)
+    conv2d_nhwc.local auto_unroll: 64
+    for rc.0 (0,128)
+      for ax0@ax1@ax2@ax3@.0.0 (0,64)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+          p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,7)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+          pad_temp.shared = ...
+      for rc.1 (0,2)
+        for ff_c.3 (0,8)
+          for rc.2 (0,2)
+            for xx_c.4 (0,7)
+              for ff_c.4 (0,8)
+                conv2d_nhwc.local = ...
+    for xx.3 (0,7)
+      for ff.3 (0,64)
+        conv2d_nhwc = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_nn_relu_6
+["09e07501e01326d2ecfe1206c3ba3c90", [4, 14, 14, 1024], [1, 1, 1024, 256], [1, 1, 1, 256], [4, 14, 14, 256]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,2)
+  threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,56)
+    conv2d_nhwc auto_unroll: 16
+    for rc.0 (0,128)
+      for ax0@ax1@ax2@ax3@.0.0 (0,19)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,56)
+          p1.shared = ...
+      for ax0@ax1@ax2@ax3@.0.0 (0,112)
+        threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,56)
+          pad_temp.shared = ...
+      for xx.3 (0,2)
+        for ff.3 (0,16)
+          for rc.2 (0,8)
+            for xx.4 (0,7)
+              for ff.4 (0,8)
+                conv2d_nhwc = ...
+    for ax2.3 (0,14)
+      for ax3.3 (0,128)
+        T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_add_nn_relu_2
+["788bb2a1e3d91c00e6bcf2af3d2c9a21", [4, 14, 14, 256], [1, 1, 256, 1024], [4, 14, 14, 1024], [1, 1, 1, 1024], [4, 14, 14, 1024]]
+Placeholder: p0, p1, p2, p3
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,32)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,2)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,112)
+      for rc.0 (0,32)
+        for ax0@ax1@ax2@ax3@.0.0 (0,3)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,56)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            pad_temp.shared = ...
+        for rc.1 (0,2)
+          for nn.3 (0,2)
+            for yy.3 (0,2)
+              for rc.2 (0,4)
+                for nn.4 (0,2)
+                  for xx.4 (0,7)
+                    for ff.4 (0,2)
+                      conv2d_nhwc = ...
+      for ax0.3 (0,4)
+        for ax1.3 (0,2)
+          for ax2.3 (0,7)
+            for ax3.3 (0,2)
+              T_relu = ...
+
+
+
+vm_mod_fused_nn_conv2d_add_nn_relu_2
+["09e07501e01326d2ecfe1206c3ba3c90", [4, 56, 56, 256], [1, 1, 256, 64], [1, 1, 1, 64], [4, 56, 56, 64]]
+Placeholder: p0, p1, p2
+blockIdx.x ax0.0@ax1.0@ax2.0@ax3.0@ (0,896)
+  vthread ax0.1@ax1.1@ax2.1@ax3.1@ (0,8)
+    threadIdx.x ax0.2@ax1.2@ax2.2@ax3.2@ (0,112)
+      for rc.0 (0,8)
+        for ax0@ax1@ax2@ax3@.0.0 (0,2)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,64)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,112)
+            pad_temp.shared = ...
+        for rc.1 (0,2)
+          for rc.2 (0,16)
+            conv2d_nhwc = ...
+      T_relu = ...
+
+
+
+vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu
+["60d34198f4332402f70ce60a05fcd9a6", [4, 56, 56, 64], [6, 6, 64, 64], [1, 1, 1, 64], [4, 56, 56, 64]]
+Placeholder: p0, p1, p2
+data_pack auto_unroll: 1024
+blockIdx.x p.0@ci.0@p.1@ci.1@.0 (0,1568)
+  threadIdx.x p.0@ci.0@p.1@ci.1@.1 (0,32)
+    for eps (0,6)
+      for nu (0,6)
+        input_tile = ...
+    unroll eps (0,6)
+      unroll nu (0,6)
+        unroll r_a (0,6)
+          unroll r_b (0,6)
+            data_pack = ...
+blockIdx.x eps.0@nu.0@p.0@co.0@ (0,256)
+  vthread eps.1@nu.1@p.1@co.1@ (0,3)
+    threadIdx.x eps.2@nu.2@p.2@co.2@ (0,294)
+      bgemm.local auto_unroll: 512
+      for ci.0 (0,16)
+        for ax0@ax1@ax2@ax3@.0.0 (0,2)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,294)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,12)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,294)
+            data_pack.shared = ...
+        for ci.1 (0,2)
+          for eps_c.3 (0,2)
+            for ci.2 (0,2)
+              for co_c.4 (0,4)
+                bgemm.local = ...
+      for eps.3 (0,2)
+        for co.3 (0,4)
+          bgemm = ...
+inverse auto_unroll: 16
+blockIdx.x p.0@co.0@p.1@co.1@.0 (0,1568)
+  threadIdx.x p.0@co.0@p.1@co.1@.1 (0,32)
+    unroll vh (0,4)
+      unroll vw (0,4)
+        unroll r_a (0,6)
+          unroll r_b (0,6)
+            inverse = ...
+blockIdx.x ax0@ax1@ax2@ax3@.0 (0,25088)
+  threadIdx.x ax0@ax1@ax2@ax3@.1 (0,32)
+    T_relu = ...
+
+
+
+vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_2
+["3a3be7e5226ab2d53115e9e85d1d93d2", [4, 14, 14, 256], [4, 4, 256, 256], [1, 1, 1, 256], [4, 14, 14, 256]]
+Placeholder: p0, p1, p2
+blockIdx.x p.0@ci.0@p.1@ci.1@.0 (0,1568)
+  threadIdx.x p.0@ci.0@p.1@ci.1@.1 (0,32)
+    for eps (0,4)
+      for nu (0,4)
+        input_tile = ...
+    unroll eps (0,4)
+      unroll nu (0,4)
+        unroll r_a (0,4)
+          unroll r_b (0,4)
+            data_pack = ...
+blockIdx.x eps.0@nu.0@p.0@co.0@ (0,448)
+  vthread eps.1@nu.1@p.1@co.1@ (0,4)
+    threadIdx.x eps.2@nu.2@p.2@co.2@ (0,32)
+      bgemm.local auto_unroll: 512
+      for ci.0 (0,256)
+        for ax0@ax1@ax2@ax3@.0.0 (0,2)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+            p1.shared = ...
+        for ax0@ax1@ax2@ax3@.0.0 (0,4)
+          threadIdx.x ax0@ax1@ax2@ax3@.0.1 (0,32)
+            data_pack.shared = ...
+        for eps_c.4 (0,2)
+          for p_c.4 (0,7)
+            bgemm.local = ...
+      for eps.3 (0,2)
+        for p.3 (0,7)
+          bgemm = ...
+inverse auto_unroll: 1024
+blockIdx.x p.0@co.0@p.1@co.1@.0 (0,1568)
+  threadIdx.x p.0@co.0@p.1@co.1@.1 (0,32)
+    unroll vh (0,2)
+      unroll vw (0,2)
+        unroll r_a (0,4)
+          unroll r_b (0,4)
+            inverse = ...
+blockIdx.x ax0@ax1@ax2@ax3@.0 (0,6272)
+  threadIdx.x ax0@ax1@ax2@ax3@.1 (0,32)
+    T_relu = ...
+
+
+
