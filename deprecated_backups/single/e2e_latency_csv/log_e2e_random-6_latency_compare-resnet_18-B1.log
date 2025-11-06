@@ -1,0 +1,256 @@
+PYTHONPATH= /root/work/tvm-ansor/python
+TVM_LIBRARY_PATH= /root/work/tvm-ansor/build-release
+Release mode
+Extract tasks...
+Load tasks from /root/work/tvm-ansor/gallery/ansor_tasks_pkl/resnet_18-(1,224,224,3).pkl
+1 * Task 0  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_2 : ["1097323f3970e5c881ad3a0028ca79cb", [1, 14, 14, 256], [4, 4, 256, 256], [1, 1, 1, 256], [1, 14, 14, 256]])
+1 * Task 1  (vm_mod_fused_nn_conv2d : ["2d10de6646307f0e3e5cf4b31c20e69b", [1, 56, 56, 64], [1, 1, 64, 64], [1, 56, 56, 64]])
+1 * Task 2  (vm_mod_fused_nn_conv2d_add_nn_relu_1 : ["07f9fcad27bdd3233f86fe35a5185d33", [1, 56, 56, 64], [3, 3, 64, 128], [1, 1, 1, 128], [1, 28, 28, 128]])
+1 * Task 3  (vm_mod_fused_nn_dense_add : ["08f7449d79e570b7274174709e5e5e01", [1, 512], [1000, 512], [1, 1000], [1, 1000]])
+1 * Task 4  (vm_mod_fused_nn_global_avg_pool2d : ["8c53ca2904398da2889aa7508082d7bb", [1, 7, 7, 512], [1, 1, 1, 512]])
+1 * Task 5  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_3 : ["d78e8eb6021c4cdda0ad7775d10f751a", [1, 7, 7, 512], [4, 4, 512, 512], [1, 7, 7, 512], [1, 7, 7, 512]])
+1 * Task 6  (vm_mod_fused_nn_conv2d_3 : ["0fad1b42d0d33418e0a8d15d3bbad3c9", [1, 14, 14, 256], [1, 1, 256, 512], [1, 7, 7, 512]])
+1 * Task 7  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_1 : ["25577781e50c611c2e45e73c1cb3a6ca", [1, 28, 28, 128], [4, 4, 128, 128], [1, 28, 28, 128], [1, 28, 28, 128]])
+1 * Task 8  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_3 : ["40b1cf1fd37b0ef111b3cc0247302508", [1, 7, 7, 512], [4, 4, 512, 512], [1, 1, 1, 512], [1, 7, 7, 512]])
+1 * Task 9  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_add_nn_relu_1 : ["f19692ed81d032b1697c08adee62f9a5", [1, 28, 28, 128], [4, 4, 128, 128], [1, 28, 28, 128], [1, 1, 1, 128], [1, 28, 28, 128]])
+1 * Task 10  (vm_mod_fused_nn_conv2d_add_nn_relu : ["07f9fcad27bdd3233f86fe35a5185d33", [1, 224, 224, 3], [7, 7, 3, 64], [1, 1, 1, 64], [1, 112, 112, 64]])
+1 * Task 11  (vm_mod_fused_nn_conv2d_1 : ["0fad1b42d0d33418e0a8d15d3bbad3c9", [1, 56, 56, 64], [1, 1, 64, 128], [1, 28, 28, 128]])
+1 * Task 12  (vm_mod_fused_nn_max_pool2d_add_nn_relu : ["6d012ba18a086c11ee2b85c7324e16f2", [1, 112, 112, 64], [1, 1, 1, 64], [1, 56, 56, 64]])
+1 * Task 13  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 : ["0bcf718c0e6566bcd6c3b1437a3b6291", [1, 28, 28, 128], [4, 4, 128, 128], [1, 1, 1, 128], [1, 28, 28, 128]])
+1 * Task 14  (vm_mod_fused_nn_conv2d_add_nn_relu_3 : ["07f9fcad27bdd3233f86fe35a5185d33", [1, 14, 14, 256], [3, 3, 256, 512], [1, 1, 1, 512], [1, 7, 7, 512]])
+1 * Task 15  (vm_mod_fused_nn_softmax : ["7d79c516e212fe1d73f5dbb90eaca2cf", [1, 1000], [1, 1000]])
+1 * Task 16  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_add_nn_relu_2 : ["64b7ce5264a64cb340d78b444b0325e6", [1, 14, 14, 256], [4, 4, 256, 256], [1, 14, 14, 256], [1, 1, 1, 256], [1, 14, 14, 256]])
+1 * Task 17  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add : ["10b8215aaf2e14d47d40b4093e6f41a0", [1, 56, 56, 64], [6, 6, 64, 64], [1, 56, 56, 64], [1, 56, 56, 64]])
+1 * Task 18  (vm_mod_fused_nn_conv2d_2 : ["0fad1b42d0d33418e0a8d15d3bbad3c9", [1, 28, 28, 128], [1, 1, 128, 256], [1, 14, 14, 256]])
+1 * Task 19  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_2 : ["7f3fee61bc3c2604395f5d343b840b7c", [1, 14, 14, 256], [4, 4, 256, 256], [1, 14, 14, 256], [1, 14, 14, 256]])
+1 * Task 20  (vm_mod_fused_nn_conv2d_add_nn_relu_2 : ["07f9fcad27bdd3233f86fe35a5185d33", [1, 28, 28, 128], [3, 3, 128, 256], [1, 1, 1, 256], [1, 14, 14, 256]])
+1 * Task 21  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_add_nn_relu : ["6c4f6234946e16bcf9e48bdf289f9200", [1, 56, 56, 64], [6, 6, 64, 64], [1, 56, 56, 64], [1, 1, 1, 64], [1, 56, 56, 64]])
+2 * Task 22  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu : ["7c2a4f1f432f81c44985590780dfb52d", [1, 56, 56, 64], [6, 6, 64, 64], [1, 1, 1, 64], [1, 56, 56, 64]])
+1 * Task 23  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_multiply_add_nn_re_a4e88f85cf7823fc_ : ["a3df19e5b88592ef5a9ce584a1ca3010", [1, 7, 7, 512], [4, 4, 512, 512], [1, 7, 7, 512], [1, 1, 1, 512], [1, 1, 1, 512], [1, 7, 7, 512]])
+Using json path: /root/work/tvm-ansor/gallery/logs_json/multi-resnet_18/resnet_18-B1.json
+
+========================================
+random-6 schedule selection
+Workloads with highest cost differences between best and worst schedules : 
+["f19692ed81d032b1697c08adee62f9a5", [1, 28, 28, 128], [4, 4, 128, 128], [1, 28, 28, 128], [1, 1, 1, 128], [1, 28, 28, 128]](vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_add_nn_relu_1) : 10.8483 ms
+Schedule length :  69
+["07f9fcad27bdd3233f86fe35a5185d33", [1, 14, 14, 256], [3, 3, 256, 512], [1, 1, 1, 512], [1, 7, 7, 512]](vm_mod_fused_nn_conv2d_add_nn_relu_3) : 830.3566 ms
+Schedule length :  135
+["64b7ce5264a64cb340d78b444b0325e6", [1, 14, 14, 256], [4, 4, 256, 256], [1, 14, 14, 256], [1, 1, 1, 256], [1, 14, 14, 256]](vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_add_nn_relu_2) : 23.1524 ms
+Schedule length :  70
+["25577781e50c611c2e45e73c1cb3a6ca", [1, 28, 28, 128], [4, 4, 128, 128], [1, 28, 28, 128], [1, 28, 28, 128]](vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_1) : 30.0196 ms
+Schedule length :  75
+["0fad1b42d0d33418e0a8d15d3bbad3c9", [1, 56, 56, 64], [1, 1, 64, 128], [1, 28, 28, 128]](vm_mod_fused_nn_conv2d_1) : 8.6240 ms
+Schedule length :  67
+["a3df19e5b88592ef5a9ce584a1ca3010", [1, 7, 7, 512], [4, 4, 512, 512], [1, 7, 7, 512], [1, 1, 1, 512], [1, 1, 1, 512], [1, 7, 7, 512]](vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_multiply_add_nn_re_a4e88f85cf7823fc_) : 7.5509 ms
+Schedule length :  136
+
+===== Experiment 1 =====
+Selected workloads recorded cost (ms) : 1.2828 + 2.7323 + 2.0659 + 0.0611 + 0.3274 + 0.6281 = 7.0975 ms
+Selected Tasks total cost (ms) : 7.0580
+E2E costs (ms) : 7.5358
+Delta Tasks cost (ms) : 0.0000
+Delta E2E cost (ms) : 0.0000
+
+===== Experiment 2 =====
+Selected workloads recorded cost (ms) : 0.1119 + 0.1238 + 0.0337 + 2.3974 + 4.3699 + 0.2994 = 7.3361 ms
+Selected Tasks total cost (ms) : 7.2770
+E2E costs (ms) : 8.1413
+Delta Tasks cost (ms) : -0.2386
+Delta E2E cost (ms) : -0.6056
+
+===== Experiment 3 =====
+Selected workloads recorded cost (ms) : 0.2701 + 2.4305 + 0.1062 + 0.7495 + 0.1880 + 0.1788 = 3.9230 ms
+Selected Tasks total cost (ms) : 3.8671
+E2E costs (ms) : 4.7775
+Delta Tasks cost (ms) : 3.1746
+Delta E2E cost (ms) : 2.7583
+
+===== Experiment 4 =====
+Selected workloads recorded cost (ms) : 0.1193 + 0.1619 + 0.1062 + 0.1698 + 0.1065 + 0.0757 = 0.7393 ms
+Selected Tasks total cost (ms) : 0.7308
+E2E costs (ms) : 1.4028
+Delta Tasks cost (ms) : 6.3582
+Delta E2E cost (ms) : 6.1329
+
+===== Experiment 5 =====
+Selected workloads recorded cost (ms) : 0.1571 + 0.2290 + 0.1800 + 0.2933 + 0.0810 + 0.1464 = 1.0868 ms
+Selected Tasks total cost (ms) : 1.0780
+E2E costs (ms) : 1.6419
+Delta Tasks cost (ms) : 6.0108
+Delta E2E cost (ms) : 5.8939
+
+===== Experiment 6 =====
+Selected workloads recorded cost (ms) : 0.0625 + 0.4884 + 0.3229 + 7.4912 + 1.0358 + 0.6638 = 10.0645 ms
+Selected Tasks total cost (ms) : 10.0518
+E2E costs (ms) : 10.7904
+Delta Tasks cost (ms) : -2.9670
+Delta E2E cost (ms) : -3.2546
+
+===== Experiment 7 =====
+Selected workloads recorded cost (ms) : 0.0830 + 2.4305 + 0.0719 + 0.0640 + 0.0908 + 0.8096 = 3.5499 ms
+Selected Tasks total cost (ms) : 3.5117
+E2E costs (ms) : 4.1083
+Delta Tasks cost (ms) : 3.5477
+Delta E2E cost (ms) : 3.4275
+
+===== Experiment 8 =====
+Selected workloads recorded cost (ms) : 0.0625 + 0.0487 + 0.8290 + 2.4233 + 0.4921 + 0.1228 = 3.9783 ms
+Selected Tasks total cost (ms) : 4.0610
+E2E costs (ms) : 4.4968
+Delta Tasks cost (ms) : 3.1192
+Delta E2E cost (ms) : 3.0390
+
+===== Experiment 9 =====
+Selected workloads recorded cost (ms) : 0.1050 + 0.0510 + 0.2364 + 7.4912 + 0.1908 + 0.0542 = 8.1284 ms
+Selected Tasks total cost (ms) : 8.0952
+E2E costs (ms) : 8.6496
+Delta Tasks cost (ms) : -1.0309
+Delta E2E cost (ms) : -1.1138
+
+===== Experiment 10 =====
+Selected workloads recorded cost (ms) : 0.0832 + 3.4787 + 0.0130 + 0.2842 + 0.0908 + 3.0405 = 6.9905 ms
+Selected Tasks total cost (ms) : 6.9000
+E2E costs (ms) : 7.4250
+Delta Tasks cost (ms) : 0.1070
+Delta E2E cost (ms) : 0.1108
+
+===== Experiment 11 =====
+Selected workloads recorded cost (ms) : 0.2035 + 0.5253 + 0.0419 + 0.1180 + 0.2237 + 0.0542 = 1.1665 ms
+Selected Tasks total cost (ms) : 1.1637
+E2E costs (ms) : 1.6915
+Delta Tasks cost (ms) : 5.9310
+Delta E2E cost (ms) : 5.8443
+
+===== Experiment 12 =====
+Selected workloads recorded cost (ms) : 0.0627 + 0.1542 + 0.8290 + 0.0499 + 3.5614 + 0.0508 = 4.7080 ms
+Selected Tasks total cost (ms) : 4.7094
+E2E costs (ms) : 5.2698
+Delta Tasks cost (ms) : 2.3895
+Delta E2E cost (ms) : 2.2660
+
+===== Experiment 13 =====
+Selected workloads recorded cost (ms) : 0.1050 + 0.5446 + 1.4171 + 1.7078 + 4.3667 + 0.2447 = 8.3859 ms
+Selected Tasks total cost (ms) : 8.3143
+E2E costs (ms) : 9.3317
+Delta Tasks cost (ms) : -1.2884
+Delta E2E cost (ms) : -1.7959
+
+===== Experiment 14 =====
+Selected workloads recorded cost (ms) : 0.0959 + 3.4787 + 0.0270 + 0.1645 + 0.1880 + 0.2476 = 4.2018 ms
+Selected Tasks total cost (ms) : 4.1499
+E2E costs (ms) : 4.7268
+Delta Tasks cost (ms) : 2.8957
+Delta E2E cost (ms) : 2.8090
+
+===== Experiment 15 =====
+Selected workloads recorded cost (ms) : 0.5507 + 2.6140 + 0.0053 + 0.0574 + 4.3699 + 0.0570 = 7.6542 ms
+Selected Tasks total cost (ms) : 7.6208
+E2E costs (ms) : 8.1591
+Delta Tasks cost (ms) : -0.5567
+Delta E2E cost (ms) : -0.6233
+
+===== Experiment 16 =====
+Selected workloads recorded cost (ms) : 0.1302 + 0.0862 + 0.0478 + 0.0465 + 0.0686 + 0.0842 = 0.4634 ms
+Selected Tasks total cost (ms) : 0.4633
+E2E costs (ms) : 1.0506
+Delta Tasks cost (ms) : 6.6341
+Delta E2E cost (ms) : 6.4852
+
+===== Experiment 17 =====
+Selected workloads recorded cost (ms) : 0.0879 + 1.0351 + 0.0293 + 0.3542 + 3.0473 + 0.0893 = 4.6430 ms
+Selected Tasks total cost (ms) : 4.6240
+E2E costs (ms) : 5.1521
+Delta Tasks cost (ms) : 2.4545
+Delta E2E cost (ms) : 2.3837
+
+===== Experiment 18 =====
+Selected workloads recorded cost (ms) : 0.0959 + 0.1187 + 0.0592 + 0.3542 + 0.1409 + 0.0654 = 0.8343 ms
+Selected Tasks total cost (ms) : 0.8281
+E2E costs (ms) : 1.3968
+Delta Tasks cost (ms) : 6.2633
+Delta E2E cost (ms) : 6.1390
+
+===== Experiment 19 =====
+Selected workloads recorded cost (ms) : 0.1193 + 0.3074 + 0.0430 + 0.1710 + 2.2268 + 0.8096 = 3.6772 ms
+Selected Tasks total cost (ms) : 3.6678
+E2E costs (ms) : 4.2268
+Delta Tasks cost (ms) : 3.4203
+Delta E2E cost (ms) : 3.3090
+
+===== Experiment 20 =====
+Selected workloads recorded cost (ms) : 0.1119 + 0.2037 + 0.0096 + 0.0893 + 0.1700 + 5.9970 = 6.5815 ms
+Selected Tasks total cost (ms) : 6.5875
+E2E costs (ms) : 7.1982
+Delta Tasks cost (ms) : 0.5160
+Delta E2E cost (ms) : 0.3375
+
+===== Experiment 21 =====
+Selected workloads recorded cost (ms) : 0.5363 + 0.3969 + 0.1800 + 2.4233 + 1.3890 + 0.0581 = 4.9837 ms
+Selected Tasks total cost (ms) : 4.9239
+E2E costs (ms) : 5.6081
+Delta Tasks cost (ms) : 2.1138
+Delta E2E cost (ms) : 1.9276
+
+===== Experiment 22 =====
+Selected workloads recorded cost (ms) : 0.0352 + 0.0951 + 0.8290 + 0.1502 + 0.9646 + 0.0503 = 2.1244 ms
+Selected Tasks total cost (ms) : 2.1017
+E2E costs (ms) : 2.6690
+Delta Tasks cost (ms) : 4.9731
+Delta E2E cost (ms) : 4.8668
+
+===== Experiment 23 =====
+Selected workloads recorded cost (ms) : 0.0352 + 0.5446 + 0.0078 + 0.2455 + 0.3582 + 0.5706 = 1.7619 ms
+Selected Tasks total cost (ms) : 1.7549
+E2E costs (ms) : 2.4223
+Delta Tasks cost (ms) : 5.3356
+Delta E2E cost (ms) : 5.1135
+
+===== Experiment 24 =====
+Selected workloads recorded cost (ms) : 0.2263 + 0.3628 + 0.0293 + 0.0529 + 1.1253 + 0.0712 = 1.8678 ms
+Selected Tasks total cost (ms) : 1.8645
+E2E costs (ms) : 2.4586
+Delta Tasks cost (ms) : 5.2298
+Delta E2E cost (ms) : 5.0772
+
+===== Experiment 25 =====
+Selected workloads recorded cost (ms) : 0.0352 + 1.8528 + 8.6305 + 0.0972 + 2.3457 + 0.5417 = 13.5029 ms
+Selected Tasks total cost (ms) : 13.5095
+E2E costs (ms) : 14.3016
+Delta Tasks cost (ms) : -6.4054
+Delta E2E cost (ms) : -6.7658
+
+===== Experiment 26 =====
+Selected workloads recorded cost (ms) : 0.1428 + 0.1238 + 2.0659 + 0.0923 + 1.0387 + 0.0573 = 3.5209 ms
+Selected Tasks total cost (ms) : 3.5009
+E2E costs (ms) : 3.9843
+Delta Tasks cost (ms) : 3.5767
+Delta E2E cost (ms) : 3.5515
+
+===== Experiment 27 =====
+Selected workloads recorded cost (ms) : 0.6784 + 0.1277 + 0.0724 + 0.0611 + 0.0688 + 0.6608 = 1.6693 ms
+Selected Tasks total cost (ms) : 1.6538
+E2E costs (ms) : 2.2007
+Delta Tasks cost (ms) : 5.4282
+Delta E2E cost (ms) : 5.3351
+
+===== Experiment 28 =====
+Selected workloads recorded cost (ms) : 0.0959 + 0.1277 + 0.0065 + 0.2949 + 0.1700 + 0.0571 = 0.7521 ms
+Selected Tasks total cost (ms) : 0.7469
+E2E costs (ms) : 1.4705
+Delta Tasks cost (ms) : 6.3454
+Delta E2E cost (ms) : 6.0653
+
+===== Experiment 29 =====
+Selected workloads recorded cost (ms) : 0.2035 + 0.0510 + 0.0106 + 0.2786 + 1.0358 + 0.0654 = 1.6449 ms
+Selected Tasks total cost (ms) : 1.6367
+E2E costs (ms) : 2.2240
+Delta Tasks cost (ms) : 5.4527
+Delta E2E cost (ms) : 5.3118
+
+===== Experiment 30 =====
+Selected workloads recorded cost (ms) : 1.2679 + 0.0854 + 0.4218 + 0.1000 + 0.1098 + 0.0569 = 2.0417 ms
+Selected Tasks total cost (ms) : 2.0329
+E2E costs (ms) : 2.6057
+Delta Tasks cost (ms) : 5.0559
+Delta E2E cost (ms) : 4.9301

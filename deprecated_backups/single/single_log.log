@@ -1,0 +1,346 @@
+PYTHONPATH= /root/work/tvm-ansor/python
+TVM_LIBRARY_PATH= /root/work/tvm-ansor/build-release
+Release mode
+Getting network :  tiny_conv_1
+def @main(%data: Tensor[(1, 224, 224, 3), float32] /* ty=Tensor[(1, 224, 224, 3), float32] */, %conv0_weight: Tensor[(2, 2, 3, 64), float32] /* ty=Tensor[(2, 2, 3, 64), float32] */, %bn0_gamma: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_beta: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_moving_mean: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_moving_var: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %fc_weight: Tensor[(1000, 64), float32] /* ty=Tensor[(1000, 64), float32] */, %fc_bias: Tensor[(1000), float32] /* ty=Tensor[(1000), float32] */) -> Tensor[(1, 1000), float32] {
+  %0 = add(%bn0_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(64), float32] */;
+  %1 = sqrt(%0) /* ty=Tensor[(64), float32] */;
+  %2 = divide(1f /* ty=float32 */, %1) /* ty=Tensor[(64), float32] */;
+  %3 = nn.conv2d(%data, %conv0_weight, padding=[1, 1, 1, 1], channels=64, kernel_size=[2, 2], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 225, 225, 64), float32] */;
+  %4 = multiply(%2, %bn0_gamma) /* ty=Tensor[(64), float32] */;
+  %5 = negative(%bn0_moving_mean) /* ty=Tensor[(64), float32] */;
+  %6 = multiply(%5, %4) /* ty=Tensor[(64), float32] */;
+  %7 = multiply(%3, %4) /* ty=Tensor[(1, 225, 225, 64), float32] */;
+  %8 = add(%6, %bn0_beta) /* ty=Tensor[(64), float32] */;
+  %9 = add(%7, %8) /* ty=Tensor[(1, 225, 225, 64), float32] */;
+  %10 = nn.relu(%9) /* ty=Tensor[(1, 225, 225, 64), float32] */;
+  %11 = nn.global_avg_pool2d(%10, layout="NHWC") /* ty=Tensor[(1, 1, 1, 64), float32] */;
+  %12 = nn.batch_flatten(%11) /* ty=Tensor[(1, 64), float32] */;
+  %13 = nn.dense(%12, %fc_weight, units=1000) /* ty=Tensor[(1, 1000), float32] */;
+  %14 = nn.bias_add(%13, %fc_bias, axis=-1) /* ty=Tensor[(1, 1000), float32] */;
+  nn.softmax(%14) /* ty=Tensor[(1, 1000), float32] */
+}
+
+Using json path: /root/work/tvm-ansor/gallery/logs_json/single-tiny_conv_1/(1,224,224,3)-1009_0856.json
+Lowering..
+One or more operators have not been tuned. Please tune your model for better performance. Use DEBUG logging level to see more details.
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Making DAG, key ..
+Begin tuning...
+Get devices for measurement successfully!
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |            - |              - |      0 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: - ms	Trials: 0	Used time : 0 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Generate Sketches		#s: 4
+Sample Initial Population	#s: 58	fail_ct: 4038	Time elapsed: 6.45
+GA Iter: 0	Max score: 0.7368	Min score: -inf	#Pop: 58	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0000	Min score: 0.9828	#Pop: 128	#M+: 1387	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 102.78
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************E************.......................E.........
+******************************E*Time elapsed for measurement: 137.87 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.75 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.696 |          -0.00 |     64 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.696 ms	Trials: 64	Used time : 248 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 72	fail_ct: 4024	Time elapsed: 6.65
+GA Iter: 0	Max score: 0.9990	Min score: -inf	#Pop: 72	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9999	Min score: 0.9812	#Pop: 128	#M+: 1404	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 102.34
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................terminate called after throwing an instance of 'tvm::runtime::InternalError'
+  what():  [09:03:14] /root/work/tvm-ansor/src/runtime/cuda/cuda_module.cc:61: CUDAError: cuModuleUnload(module_[i]) failed with error: CUDA_ERROR_MISALIGNED_ADDRESS
+Stack trace:
+  0: tvm::runtime::SimpleObjAllocator::Handler<tvm::runtime::CUDAModuleNode>::Deleter_(tvm::runtime::Object*)
+  1: tvm::runtime::SimpleObjAllocator::Handler<tvm::runtime::LibraryModuleNode>::Deleter_(tvm::runtime::Object*)
+  2: _ZN3tvm7runtime18SimpleObjAllocator7HandlerINS0_16PackedFuncS
+  3: tvm::runtime::LocalSession::FreeHandle(void*, int)
+  4: tvm::runtime::RPCFreeHandle(tvm::runtime::RPCSession*, tvm::runtime::TVMArgs, tvm::runtime::TVMRetValue*)
+  5: void tvm::runtime::RPCEndpoint::EventHandler::SysCallHandler<void (*)(tvm::runtime::RPCSession*, tvm::runtime::TVMArgs, tvm::runtime::TVMRetValue*)>(void (*)(tvm::runtime::RPCSession*, tvm::runtime::TVMArgs, tvm::runtime::TVMRetValue*))
+  6: tvm::runtime::RPCEndpoint::EventHandler::HandleSyscall(tvm::runtime::RPCCode)
+  7: tvm::runtime::RPCEndpoint::HandleUntilReturnEvent(bool, std::function<void (tvm::runtime::TVMArgs)>)
+  8: tvm::runtime::RPCEndpoint::ServerLoop()
+  9: tvm::runtime::RPCServerLoop(int)
+  10: tvm::runtime::PackedFuncObj::Extractor<tvm::runtime::PackedFuncSubObj<tvm::runtime::{lambda(tvm::runtime::TVMArgs, tvm::runtime::TVMRetValue*)#2}> >::Call(tvm::runtime::PackedFuncObj const*, tvm::runtime::TVMArgs, tvm::runtime::TVMRetValue*)
+
+
+
+*E********************E*E*E*********........................E....E....T
+**E*********E******************Time elapsed for measurement: 171.83 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.79 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.688 |          -0.00 |    128 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.688 ms	Trials: 128	Used time : 530 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 60	fail_ct: 4036	Time elapsed: 6.58
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 60	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -174056619900928.0000	#Pop: 128	#M+: 1392	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 105.88
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 118.66 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.86 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.634 |          -0.00 |    192 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.634 ms	Trials: 192	Used time : 762 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 56	fail_ct: 4040	Time elapsed: 6.47
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 56	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -6829541314002944.0000	#Pop: 128	#M+: 1388	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 109.35
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................E
+*******************************Time elapsed for measurement: 112.11 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.90 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.634 |          -0.00 |    256 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.634 ms	Trials: 256	Used time : 992 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 54	fail_ct: 4042	Time elapsed: 6.44
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 54	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -inf	#Pop: 128	#M+: 1398	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 102.27
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+.E......E.E...E.E.E.....E.E.E.E.E.E.E.E.E.E.E.E.E.E.E
+***********.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E
+Time elapsed for measurement: 34.87 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.86 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.634 |          -0.00 |    320 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.634 ms	Trials: 320	Used time : 1136 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 65	fail_ct: 4031	Time elapsed: 6.66
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 65	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -inf	#Pop: 128	#M+: 1390	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 99.21
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+.E...........E..E.E.E.E.E..E.E.E.E.E.E.E.E.E.E.E..T
+*************.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E
+Time elapsed for measurement: 44.61 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.80 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.614 |          -0.00 |    384 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.614 ms	Trials: 384	Used time : 1288 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 59	fail_ct: 4037	Time elapsed: 6.49
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 59	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -inf	#Pop: 128	#M+: 1393	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 98.60
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+......................E......E....
+******************************.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E
+Time elapsed for measurement: 74.57 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 1.19 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.610 |          -0.00 |    448 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.610 ms	Trials: 448	Used time : 1469 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 57	fail_ct: 4039	Time elapsed: 6.58
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 57	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -inf	#Pop: 128	#M+: 1394	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 101.14
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+.............E.E.T.T.T.T.E.E.T.T.E.T.T.T.T.E.E.E.E.E
+************.E.E.E.E.E.T.T.T.T.T.T.T.T.T.T.T.T.E.E.E.T.E.T.E.E.E.E.E.E.E.E.E
+Time elapsed for measurement: 77.74 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.85 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.608 |          -0.00 |    512 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.608 ms	Trials: 512	Used time : 1656 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 67	fail_ct: 4029	Time elapsed: 6.90
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 67	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -inf	#Pop: 128	#M+: 1402	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 105.08
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.
+*Time elapsed for measurement: 73.66 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.79 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.608 |          -0.00 |    576 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.608 ms	Trials: 576	Used time : 1842 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 61	fail_ct: 4035	Time elapsed: 6.71
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 61	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -inf	#Pop: 128	#M+: 1400	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 103.13
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+.......................E.E.E.E..E.E...
+**************************..E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E.E
+*ETime elapsed for measurement: 59.64 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.79 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.608 |          -0.00 |    640 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.608 ms	Trials: 640	Used time : 2013 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 54	fail_ct: 4042	Time elapsed: 6.59
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 54	#M+: 0	#M-: 0
+Exception ignored in: <module 'threading' from '/usr/lib/python3.8/threading.py'>
+Traceback (most recent call last):
+  File "/usr/lib/python3.8/threading.py", line 1388, in _shutdown
+    lock.acquire()
+KeyboardInterrupt: 
+Exception ignored in: <module 'threading' from '/usr/lib/python3.8/threading.py'>
+Traceback (most recent call last):
+  File "/usr/lib/python3.8/threading.py", line 1388, in _shutdown
+    lock.acquire()
+KeyboardInterrupt: 
+Exception ignored on calling ctypes callback function: <function convert_to_tvm_func.<locals>.cfun at 0x71b80fd83c10>
+Traceback (most recent call last):
+  File "/root/work/tvm-ansor/python/tvm/_ffi/_ctypes/packed_func.py", line 82, in cfun
+    rv = local_pyfunc(*pyargs)
+  File "/root/work/tvm-ansor/python/tvm/auto_scheduler/cost_model/cost_model.py", line 98, in predict_func
+    array_wrapper[:] = self.predict(task, states)
+  File "/root/work/tvm-ansor/python/tvm/auto_scheduler/cost_model/xgb_model.py", line 238, in predict
+    
+  File "/root/work/tvm-ansor/python/tvm/auto_scheduler/feature.py", line 233, in get_per_store_features_from_states
+    byte_arr = _ffi_api.GetPerStoreFeaturesFromStates(
+  File "/root/work/tvm-ansor/python/tvm/_ffi/_ctypes/packed_func.py", line 229, in __call__
+    _LIB.TVMFuncCall(
+KeyboardInterrupt: 

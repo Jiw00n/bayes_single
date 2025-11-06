@@ -1,0 +1,1142 @@
+PYTHONPATH= /root/work/tvm-ansor/python
+TVM_LIBRARY_PATH= /root/work/tvm-ansor/build-release
+Release mode
+Extract tasks...
+def @main(%data: Tensor[(1, 32, 32, 3), float32] /* ty=Tensor[(1, 32, 32, 3), float32] */, %conv0_weight: Tensor[(3, 3, 3, 16), float32] /* ty=Tensor[(3, 3, 3, 16), float32] */, %bn0_gamma: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn0_beta: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn0_moving_mean: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn0_moving_var: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %conv1_weight: Tensor[(3, 3, 16, 16), float32] /* ty=Tensor[(3, 3, 16, 16), float32] */, %bn1_gamma: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn1_beta: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn1_moving_mean: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn1_moving_var: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %conv2_weight: Tensor[(3, 3, 16, 16), float32] /* ty=Tensor[(3, 3, 16, 16), float32] */, %bn2_gamma: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn2_beta: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn2_moving_mean: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %bn2_moving_var: Tensor[(16), float32] /* ty=Tensor[(16), float32] */, %fc_weight: Tensor[(10, 16), float32] /* ty=Tensor[(10, 16), float32] */, %fc_bias: Tensor[(10), float32] /* ty=Tensor[(10), float32] */) -> Tensor[(1, 10), float32] {
+  %0 = nn.conv2d(%data, %conv0_weight, padding=[1, 1, 1, 1], channels=16, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %1 = nn.batch_norm(%0, %bn0_gamma, %bn0_beta, %bn0_moving_mean, %bn0_moving_var, axis=3, epsilon=2e-05f) /* ty=(Tensor[(1, 32, 32, 16), float32], Tensor[(16), float32], Tensor[(16), float32]) */;
+  %2 = %1.0 /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %3 = nn.relu(%2) /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %4 = nn.conv2d(%3, %conv1_weight, padding=[1, 1, 1, 1], channels=16, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %5 = nn.batch_norm(%4, %bn1_gamma, %bn1_beta, %bn1_moving_mean, %bn1_moving_var, axis=3, epsilon=2e-05f) /* ty=(Tensor[(1, 32, 32, 16), float32], Tensor[(16), float32], Tensor[(16), float32]) */;
+  %6 = %5.0 /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %7 = nn.relu(%6) /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %8 = nn.conv2d(%7, %conv2_weight, padding=[1, 1, 1, 1], channels=16, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %9 = nn.batch_norm(%8, %bn2_gamma, %bn2_beta, %bn2_moving_mean, %bn2_moving_var, axis=3, epsilon=2e-05f) /* ty=(Tensor[(1, 32, 32, 16), float32], Tensor[(16), float32], Tensor[(16), float32]) */;
+  %10 = %9.0 /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %11 = nn.relu(%10) /* ty=Tensor[(1, 32, 32, 16), float32] */;
+  %12 = nn.global_avg_pool2d(%11, layout="NHWC") /* ty=Tensor[(1, 1, 1, 16), float32] */;
+  %13 = nn.batch_flatten(%12) /* ty=Tensor[(1, 16), float32] */;
+  %14 = nn.dense(%13, %fc_weight, units=10) /* ty=Tensor[(1, 10), float32] */;
+  %15 = nn.bias_add(%14, %fc_bias, axis=-1) /* ty=Tensor[(1, 10), float32] */;
+  nn.softmax(%15) /* ty=Tensor[(1, 10), float32] */
+}
+
+========== Task 0  (workload key: ["ca6d973aba9593e2d1df5b0c0dc911aa", [1, 32, 32, 16], [1, 1, 1, 16]]) ==========
+p0 = PLACEHOLDER [1, 32, 32, 16]
+adaptive_pool_sum(ax0, ax1, ax2, ax3) += p0[ax0, ((ax1*32) + rv0), ((ax2*32) + rv1), ax3]
+adaptive_pool_avg(ax0, ax1, ax2, ax3) = (adaptive_pool_sum[ax0, ax1, ax2, ax3]/(float32((select((bool)1, ((ax1 + 1)*32), (((ax1 + 1)*32) + 1)) - (ax1*32)))*float32((select((bool)1, ((ax2 + 1)*32), (((ax2 + 1)*32) + 1)) - (ax2*32)))))
+
+========== Task 1  (workload key: ["08f7449d79e570b7274174709e5e5e01", [1, 16], [10, 16], [1, 10], [1, 10]]) ==========
+p0 = PLACEHOLDER [1, 16]
+p1 = PLACEHOLDER [10, 16]
+T_matmul_NT(i0, i1) += (p0[i0, k]*p1[i1, k])
+p2 = PLACEHOLDER [1, 10]
+T_add(ax0, ax1) = (T_matmul_NT[ax0, ax1] + p2[ax0, ax1])
+
+========== Task 2  (workload key: ["0c9162aac562ffde85f72dea8ab02a83", [1, 32, 32, 16], [6, 6, 16, 16], [1, 1, 1, 16], [1, 32, 32, 16]]) ==========
+p0 = PLACEHOLDER [1, 32, 32, 16]
+data_pad(i0, i1, i2, i3) = tir.if_then_else(((((i1 >= 1) && (i1 < 33)) && (i2 >= 1)) && (i2 < 33)), p0[i0, (i1 - 1), (i2 - 1), i3], 0f)
+input_tile(eps, nu, p, ci) = data_pad[floordiv(p, 64), ((floormod(floordiv(p, 8), 8)*4) + eps), ((floormod(p, 8)*4) + nu), ci]
+B(i, j) = select(((floormod(i, 6) == 5) && (floormod(j, 6) == 5)), 1f, select(((floormod(i, 6) == 5) && (floormod(j, 6) == 4)),  ..(OMITTED)..  (floormod(j, 6) == 1)), 0f, select(((floormod(i, 6) == 0) && (floormod(j, 6) == 0)), 1f, 0f))))))))))))))))))))))))))))))))))))
+data_pack(eps, nu, p, ci) += ((input_tile[r_a, r_b, p, ci]*B[r_a, eps])*B[r_b, nu])
+p1 = PLACEHOLDER [6, 6, 16, 16]
+bgemm(eps, nu, p, co) += (data_pack[eps, nu, p, ci]*p1[eps, nu, co, ci])
+A(i, j) = select(((floormod(i, 6) == 5) && (floormod(j, 4) == 3)), 1f, select(((floormod(i, 6) == 5) && (floormod(j, 4) == 2)),  ..(OMITTED)..  6) == 0) && (floormod(j, 4) == 1)), 0f, select(((floormod(i, 6) == 0) && (floormod(j, 4) == 0)), 1f, 0f))))))))))))))))))))))))
+inverse(vh, vw, p, co) += ((bgemm[r_a, r_b, p, co]*A[r_a, vh])*A[r_b, vw])
+conv2d_winograd(n, h, w, co) = inverse[floormod(h, 4), floormod(w, 4), ((((n*8)*8) + (floordiv(h, 4)*8)) + floordiv(w, 4)), co]
+p2 = PLACEHOLDER [1, 1, 1, 16]
+T_add(ax0, ax1, ax2, ax3) = (conv2d_winograd[ax0, ax1, ax2, ax3] + p2[ax0, 0, 0, ax3])
+T_relu(ax0, ax1, ax2, ax3) = max(T_add[ax0, ax1, ax2, ax3], 0f)
+
+========== Task 3  (workload key: ["7d79c516e212fe1d73f5dbb90eaca2cf", [1, 10], [1, 10]]) ==========
+p0 = PLACEHOLDER [1, 10]
+T_softmax_maxelem(i0) max= p0[i0, k]
+T_softmax_exp(i0, i1) = tir.exp((p0[i0, i1] - T_softmax_maxelem[i0]))
+T_softmax_expsum(i0) += T_softmax_exp[i0, k]
+T_softmax_norm(i0, i1) = (T_softmax_exp[i0, i1]/T_softmax_expsum[i0])
+
+========== Task 4  (workload key: ["0c9162aac562ffde85f72dea8ab02a83", [1, 32, 32, 3], [6, 6, 16, 3], [1, 1, 1, 16], [1, 32, 32, 16]]) ==========
+p0 = PLACEHOLDER [1, 32, 32, 3]
+data_pad(i0, i1, i2, i3) = tir.if_then_else(((((i1 >= 1) && (i1 < 33)) && (i2 >= 1)) && (i2 < 33)), p0[i0, (i1 - 1), (i2 - 1), i3], 0f)
+input_tile(eps, nu, p, ci) = data_pad[floordiv(p, 64), ((floormod(floordiv(p, 8), 8)*4) + eps), ((floormod(p, 8)*4) + nu), ci]
+B(i, j) = select(((floormod(i, 6) == 5) && (floormod(j, 6) == 5)), 1f, select(((floormod(i, 6) == 5) && (floormod(j, 6) == 4)),  ..(OMITTED)..  (floormod(j, 6) == 1)), 0f, select(((floormod(i, 6) == 0) && (floormod(j, 6) == 0)), 1f, 0f))))))))))))))))))))))))))))))))))))
+data_pack(eps, nu, p, ci) += ((input_tile[r_a, r_b, p, ci]*B[r_a, eps])*B[r_b, nu])
+p1 = PLACEHOLDER [6, 6, 16, 3]
+bgemm(eps, nu, p, co) += (data_pack[eps, nu, p, ci]*p1[eps, nu, co, ci])
+A(i, j) = select(((floormod(i, 6) == 5) && (floormod(j, 4) == 3)), 1f, select(((floormod(i, 6) == 5) && (floormod(j, 4) == 2)),  ..(OMITTED)..  6) == 0) && (floormod(j, 4) == 1)), 0f, select(((floormod(i, 6) == 0) && (floormod(j, 4) == 0)), 1f, 0f))))))))))))))))))))))))
+inverse(vh, vw, p, co) += ((bgemm[r_a, r_b, p, co]*A[r_a, vh])*A[r_b, vw])
+conv2d_winograd(n, h, w, co) = inverse[floormod(h, 4), floormod(w, 4), ((((n*8)*8) + (floordiv(h, 4)*8)) + floordiv(w, 4)), co]
+p2 = PLACEHOLDER [1, 1, 1, 16]
+T_add(ax0, ax1, ax2, ax3) = (conv2d_winograd[ax0, ax1, ax2, ax3] + p2[ax0, 0, 0, ax3])
+T_relu(ax0, ax1, ax2, ax3) = max(T_add[ax0, ax1, ax2, ax3], 0f)
+
+Begin tuning...
+Get devices for measurement successfully!
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |            - |              - |      0 |
+|    1 |                                     vm_mod_fused_nn_dense_add |            - |              - |      0 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |            - |              - |      0 |
+|    3 |                                       vm_mod_fused_nn_softmax |            - |              - |      0 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |            - |              - |      0 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: - ms	Trials: 0	Used time : 0 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Generate Sketches		#s: 1
+Sample Iter: 5	#Pop: 5	#Target: 50	fail_ct: 10235	Time elapsed: 3.93
+#Target has been reduced to 25 due to too many failures or duplications
+Sample Iter: 10	#Pop: 5	#Target: 25	fail_ct: 20475	Time elapsed: 7.83
+#Target has been reduced to 12 due to too many failures or duplications
+Sample Iter: 15	#Pop: 5	#Target: 12	fail_ct: 30715	Time elapsed: 11.76
+#Target has been reduced to 6 due to too many failures or duplications
+Sample Iter: 20	#Pop: 5	#Target: 6	fail_ct: 40955	Time elapsed: 15.67
+#Target has been reduced to 3 due to too many failures or duplications
+Sample Initial Population	#s: 5	fail_ct: 43003	Time elapsed: 16.46
+GA Iter: 0	Max score: 0.9317	Min score: 0.2731	#Pop: 5	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9317	Min score: 0.2731	#Pop: 5	#M+: 597	#M-: 5234
+EvolutionarySearch		#s: 5	Time elapsed: 2.73
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 5 programs to measure:
+.....
+*****Time elapsed for measurement: 10.76 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.03 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |     64 |
+|    1 |                                     vm_mod_fused_nn_dense_add |            - |              - |      0 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |            - |              - |      0 |
+|    3 |                                       vm_mod_fused_nn_softmax |            - |              - |      0 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |            - |              - |      0 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: - ms	Trials: 5	Used time : 30 s	Next ID: 1	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Generate Sketches		#s: 2
+Sample Initial Population	#s: 763	fail_ct: 1285	Time elapsed: 1.83
+GA Iter: 0	Max score: 0.9983	Min score: 0.8133	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9998	Min score: 0.9838	#Pop: 128	#M+: 1399	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 11.20
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+*********E***********************................................
+********************************Time elapsed for measurement: 110.31 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.09 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |     64 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |            - |              - |      0 |
+|    3 |                                       vm_mod_fused_nn_softmax |            - |              - |      0 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |            - |              - |      0 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: - ms	Trials: 69	Used time : 153 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Generate Sketches		#s: 1
+Sample Initial Population	#s: 200	fail_ct: 1848	Time elapsed: 4.05
+GA Iter: 0	Max score: 0.9920	Min score: 0.3615	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0000	Min score: 0.9841	#Pop: 128	#M+: 1385	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 66.31
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 149.24 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.46 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |     64 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.009 |         797.09 |     64 |
+|    3 |                                       vm_mod_fused_nn_softmax |            - |              - |      0 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |            - |              - |      0 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: - ms	Trials: 133	Used time : 374 s	Next ID: 3	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Generate Sketches		#s: 1
+Sample Iter: 5	#Pop: 25	#Target: 50	fail_ct: 10215	Time elapsed: 3.90
+#Target has been reduced to 25 due to too many failures or duplications
+Sample Initial Population	#s: 25	fail_ct: 12263	Time elapsed: 4.67
+GA Iter: 0	Max score: 0.9742	Min score: 0.0711	#Pop: 25	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9742	Min score: 0.0711	#Pop: 25	#M+: 599	#M-: 5300
+EvolutionarySearch		#s: 25	Time elapsed: 2.74
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 25 programs to measure:
+.........................
+*************************Time elapsed for measurement: 45.47 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.05 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |     64 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.009 |         797.09 |     64 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |     64 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |            - |              - |      0 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: - ms	Trials: 158	Used time : 427 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Generate Sketches		#s: 1
+Sample Initial Population	#s: 294	fail_ct: 1754	Time elapsed: 4.27
+GA Iter: 0	Max score: 0.9981	Min score: 0.5812	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0000	Min score: 0.9836	#Pop: 128	#M+: 1400	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 69.52
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 154.45 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.48 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |     64 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.009 |         797.09 |     64 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |     64 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         353.23 |     64 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.043 ms	Trials: 222	Used time : 656 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 206	fail_ct: 1842	Time elapsed: 4.15
+GA Iter: 0	Max score: 0.9937	Min score: 0.3533	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0000	Min score: 0.9794	#Pop: 128	#M+: 1382	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 67.09
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************.E...............................
+*******************************Time elapsed for measurement: 148.79 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.50 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |     64 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.009 |         797.09 |    128 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |     64 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         353.23 |     64 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.043 ms	Trials: 286	Used time : 876 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 5	fail_ct: 2043	Time elapsed: 0.79
+GA Iter: 0	Max score: N/A	Min score: N/A	#Pop: 0	#M+: 0	#M-: 0
+GA Iter: 4	Max score: N/A	Min score: N/A	#Pop: 0	#M+: 583	#M-: 5383
+EvolutionarySearch		#s: 0	Time elapsed: 2.75
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 0 programs to measure:
+Time elapsed for measurement: 0.00 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.00 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.009 |         797.09 |    128 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |     64 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         353.23 |     64 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.043 ms	Trials: 286	Used time : 880 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 214	fail_ct: 1834	Time elapsed: 4.24
+GA Iter: 0	Max score: 0.9954	Min score: 0.4666	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9997	Min score: 0.9789	#Pop: 128	#M+: 1393	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 67.38
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................T
+*******************************................................
+********************************Time elapsed for measurement: 151.99 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.53 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.009 |         817.96 |    192 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |     64 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         353.23 |     64 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.043 ms	Trials: 350	Used time : 1104 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 276	fail_ct: 1772	Time elapsed: 4.13
+GA Iter: 0	Max score: 1.0801	Min score: 0.7640	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0807	Min score: 0.9885	#Pop: 128	#M+: 1394	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 70.30
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 139.60 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.54 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.009 |         817.96 |    192 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |     64 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         362.96 |    128 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.042 ms	Trials: 414	Used time : 1319 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 202	fail_ct: 1846	Time elapsed: 4.07
+GA Iter: 0	Max score: 0.9600	Min score: 0.4360	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0082	Min score: 0.8999	#Pop: 128	#M+: 1396	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 67.79
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 138.86 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.53 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         867.97 |    256 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |     64 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         362.96 |    128 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 478	Used time : 1531 s	Next ID: 3	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 25	fail_ct: 2023	Time elapsed: 0.80
+GA Iter: 0	Max score: N/A	Min score: N/A	#Pop: 0	#M+: 0	#M-: 0
+GA Iter: 4	Max score: N/A	Min score: N/A	#Pop: 0	#M+: 592	#M-: 5362
+EvolutionarySearch		#s: 0	Time elapsed: 2.85
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 0 programs to measure:
+Time elapsed for measurement: 0.00 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.00 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         867.97 |    256 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         362.96 |    128 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 478	Used time : 1534 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 182	fail_ct: 1866	Time elapsed: 3.99
+GA Iter: 0	Max score: 0.9082	Min score: 0.3779	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9814	Min score: 0.9416	#Pop: 128	#M+: 1388	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 67.87
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 136.60 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.50 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         867.97 |    320 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         362.96 |    128 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 542	Used time : 1744 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 264	fail_ct: 1784	Time elapsed: 4.02
+GA Iter: 0	Max score: 1.0728	Min score: 0.6996	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0781	Min score: 0.9730	#Pop: 128	#M+: 1390	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 71.52
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 142.70 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.54 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         867.97 |    320 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         367.67 |    192 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 606	Used time : 1963 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 203	fail_ct: 1845	Time elapsed: 4.13
+GA Iter: 0	Max score: 0.9163	Min score: 0.4322	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0120	Min score: 0.9673	#Pop: 128	#M+: 1389	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 67.91
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 136.56 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.52 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         872.36 |    384 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         367.67 |    192 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 670	Used time : 2172 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 205	fail_ct: 1843	Time elapsed: 4.22
+GA Iter: 0	Max score: 0.9271	Min score: 0.4432	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9926	Min score: 0.9672	#Pop: 128	#M+: 1388	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 68.41
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 136.83 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.52 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         875.13 |    448 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.008 |         367.67 |    192 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 734	Used time : 2382 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 285	fail_ct: 1763	Time elapsed: 4.16
+GA Iter: 0	Max score: 0.9393	Min score: 0.6631	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0277	Min score: 0.9669	#Pop: 128	#M+: 1390	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 71.35
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 139.90 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.57 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         875.13 |    448 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         372.98 |    256 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 798	Used time : 2598 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 194	fail_ct: 1854	Time elapsed: 3.99
+GA Iter: 0	Max score: 0.9472	Min score: 0.3778	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0134	Min score: 0.9714	#Pop: 128	#M+: 1399	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 68.08
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 136.58 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.51 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         882.85 |    512 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         372.98 |    256 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 862	Used time : 2808 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 231	fail_ct: 1817	Time elapsed: 4.27
+GA Iter: 0	Max score: 0.9337	Min score: 0.5506	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0179	Min score: 0.9682	#Pop: 128	#M+: 1383	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 68.09
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 136.23 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.52 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         882.85 |    576 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         372.98 |    256 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 926	Used time : 3017 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 258	fail_ct: 1790	Time elapsed: 4.00
+GA Iter: 0	Max score: 0.9680	Min score: 0.6059	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0351	Min score: 0.9639	#Pop: 128	#M+: 1403	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 71.92
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 138.55 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.60 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         882.85 |    576 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         372.98 |    320 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 990	Used time : 3232 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 198	fail_ct: 1850	Time elapsed: 3.96
+GA Iter: 0	Max score: 0.8833	Min score: 0.4507	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9965	Min score: 0.9776	#Pop: 128	#M+: 1391	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 67.06
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 135.84 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.52 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |     64 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         895.13 |    640 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         372.98 |    320 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 1054	Used time : 3440 s	Next ID: 1	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 763	fail_ct: 1285	Time elapsed: 1.87
+GA Iter: 0	Max score: 1.2838	Min score: 0.9711	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.2923	Min score: 1.0068	#Pop: 128	#M+: 1406	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 11.31
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+.E...E.E.E..E.E.E.E.E...E...E.E.E..E...E.......
+*****************.E.E.E.E............................
+****************************Time elapsed for measurement: 71.85 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.21 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         895.13 |    640 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         372.98 |    320 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 1118	Used time : 3525 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 207	fail_ct: 1841	Time elapsed: 3.96
+GA Iter: 0	Max score: 0.9439	Min score: 0.4651	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9916	Min score: 0.9760	#Pop: 128	#M+: 1388	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 66.79
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 135.77 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.54 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         897.47 |    704 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         372.98 |    320 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 1182	Used time : 3733 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 258	fail_ct: 1790	Time elapsed: 3.99
+GA Iter: 0	Max score: 0.9448	Min score: 0.6137	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9882	Min score: 0.9658	#Pop: 128	#M+: 1385	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 72.65
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 140.37 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.64 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         897.47 |    704 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         375.85 |    384 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.041 ms	Trials: 1246	Used time : 3950 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 212	fail_ct: 1836	Time elapsed: 4.16
+GA Iter: 0	Max score: 0.8804	Min score: 0.4359	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9905	Min score: 0.9773	#Pop: 128	#M+: 1387	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 66.21
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 135.08 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.56 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.43 |    768 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         375.85 |    384 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1310	Used time : 4157 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 197	fail_ct: 1851	Time elapsed: 4.00
+GA Iter: 0	Max score: 0.8456	Min score: 0.3722	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9891	Min score: 0.9819	#Pop: 128	#M+: 1392	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 65.75
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 136.03 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.56 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.43 |    832 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         375.85 |    384 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1374	Used time : 4363 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 270	fail_ct: 1778	Time elapsed: 4.09
+GA Iter: 0	Max score: 0.9423	Min score: 0.6337	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9943	Min score: 0.9655	#Pop: 128	#M+: 1398	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 73.54
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 140.51 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.64 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.43 |    832 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         375.85 |    448 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1438	Used time : 4582 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 194	fail_ct: 1854	Time elapsed: 3.98
+GA Iter: 0	Max score: 0.9068	Min score: 0.3977	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9921	Min score: 0.9880	#Pop: 128	#M+: 1396	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 65.29
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 135.46 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.56 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.43 |    896 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         375.85 |    448 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1502	Used time : 4788 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 196	fail_ct: 1852	Time elapsed: 4.26
+GA Iter: 0	Max score: 0.8728	Min score: 0.3986	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9897	Min score: 0.9865	#Pop: 128	#M+: 1396	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 65.25
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 137.13 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.58 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.47 |    960 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         375.85 |    448 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1566	Used time : 4995 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 275	fail_ct: 1773	Time elapsed: 4.20
+GA Iter: 0	Max score: 0.9437	Min score: 0.6278	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0207	Min score: 0.9723	#Pop: 128	#M+: 1385	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 73.72
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................T
+*******************************Time elapsed for measurement: 147.84 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.66 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.47 |    960 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         380.05 |    512 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1630	Used time : 5222 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 205	fail_ct: 1843	Time elapsed: 4.22
+GA Iter: 0	Max score: 0.9218	Min score: 0.3834	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9915	Min score: 0.9880	#Pop: 128	#M+: 1390	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 65.07
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 137.53 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.61 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.47 |   1024 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         380.05 |    512 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1694	Used time : 5430 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 190	fail_ct: 1858	Time elapsed: 4.08
+GA Iter: 0	Max score: 0.9114	Min score: 0.3615	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9982	Min score: 0.9883	#Pop: 128	#M+: 1400	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 64.81
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 135.72 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.62 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.47 |   1088 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         380.05 |    512 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1758	Used time : 5635 s	Next ID: 4	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 303	fail_ct: 1745	Time elapsed: 4.33
+GA Iter: 0	Max score: 0.9630	Min score: 0.7048	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9845	Min score: 0.9616	#Pop: 128	#M+: 1388	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 74.21
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 140.58 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.68 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.47 |   1088 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         380.05 |    576 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1822	Used time : 5855 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 203	fail_ct: 1845	Time elapsed: 4.17
+GA Iter: 0	Max score: 0.8889	Min score: 0.4550	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9904	Min score: 0.9877	#Pop: 128	#M+: 1392	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 64.74
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 136.99 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.61 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.47 |   1152 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         380.05 |    576 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1886	Used time : 6062 s	Next ID: 2	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 188	fail_ct: 1860	Time elapsed: 4.01
+GA Iter: 0	Max score: 0.9250	Min score: 0.3803	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0541	Min score: 0.9878	#Pop: 128	#M+: 1382	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 64.72
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 138.21 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.64 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                             vm_mod_fused_nn_global_avg_pool2d |        0.011 |          -0.00 |    128 |
+|    1 |                                     vm_mod_fused_nn_dense_add |        0.002 |           0.19 |    128 |
+|    2 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 |        0.008 |         903.47 |   1216 |
+|    3 |                                       vm_mod_fused_nn_softmax |        0.005 |           0.01 |    128 |
+|    4 | vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu |        0.007 |         380.05 |    576 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.040 ms	Trials: 1950	Used time : 6270 s	Next ID: 1	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Initial Population	#s: 742	fail_ct: 1306	Time elapsed: 1.84
+GA Iter: 0	Max score: 1.0029	Min score: 0.9777	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0029	Min score: 0.9979	#Pop: 128	#M+: 1392	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 10.88
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+................................
+********************************................................
+********************************Time elapsed for measurement: 108.99 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.29 s
+Compile...
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Evaluate inference time cost...
+Execution time summary:
+ mean (ms)   median (ms)    max (ms)     min (ms)     std (ms)  
+   0.0416       0.0416       0.0417       0.0414       0.0001                  

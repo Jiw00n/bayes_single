@@ -286,3 +286,6 @@ gallery/logs/
 gallery/logs_*/
 gallery/states/
 gallery/ansor_tasks_pkl/
+
+
+!deprecated_backups/**

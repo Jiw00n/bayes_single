@@ -1,0 +1,287 @@
+PYTHONPATH= /root/work/tvm-ansor/python
+TVM_LIBRARY_PATH= /root/work/tvm-ansor/build-release
+Release mode
+Getting network :  resnet_18
+def @main(%data: Tensor[(1, 224, 224, 3), float32] /* ty=Tensor[(1, 224, 224, 3), float32] */, %bn_data_gamma: Tensor[(3), float32] /* ty=Tensor[(3), float32] */, %bn_data_beta: Tensor[(3), float32] /* ty=Tensor[(3), float32] */, %bn_data_moving_mean: Tensor[(3), float32] /* ty=Tensor[(3), float32] */, %bn_data_moving_var: Tensor[(3), float32] /* ty=Tensor[(3), float32] */, %conv0_weight: Tensor[(7, 7, 3, 64), float32] /* ty=Tensor[(7, 7, 3, 64), float32] */, %bn0_gamma: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_beta: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_moving_mean: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_moving_var: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_bn1_gamma: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_bn1_beta: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_bn1_moving_mean: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_bn1_moving_var: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_conv1_weight: Tensor[(3, 3, 64, 64), float32] /* ty=Tensor[(3, 3, 64, 64), float32] */, %stage1_unit1_bn2_gamma: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_bn2_beta: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_bn2_moving_mean: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_bn2_moving_var: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit1_conv2_weight: Tensor[(3, 3, 64, 64), float32] /* ty=Tensor[(3, 3, 64, 64), float32] */, %stage1_unit1_sc_weight: Tensor[(1, 1, 64, 64), float32] /* ty=Tensor[(1, 1, 64, 64), float32] */, %stage1_unit2_bn1_gamma: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit2_bn1_beta: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit2_bn1_moving_mean: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit2_bn1_moving_var: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit2_conv1_weight: Tensor[(3, 3, 64, 64), float32] /* ty=Tensor[(3, 3, 64, 64), float32] */, %stage1_unit2_bn2_gamma: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit2_bn2_beta: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit2_bn2_moving_mean: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit2_bn2_moving_var: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage1_unit2_conv2_weight: Tensor[(3, 3, 64, 64), float32] /* ty=Tensor[(3, 3, 64, 64), float32] */, %stage2_unit1_bn1_gamma: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage2_unit1_bn1_beta: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage2_unit1_bn1_moving_mean: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage2_unit1_bn1_moving_var: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %stage2_unit1_conv1_weight: Tensor[(3, 3, 64, 128), float32] /* ty=Tensor[(3, 3, 64, 128), float32] */, %stage2_unit1_bn2_gamma: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit1_bn2_beta: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit1_bn2_moving_mean: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit1_bn2_moving_var: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit1_conv2_weight: Tensor[(3, 3, 128, 128), float32] /* ty=Tensor[(3, 3, 128, 128), float32] */, %stage2_unit1_sc_weight: Tensor[(1, 1, 64, 128), float32] /* ty=Tensor[(1, 1, 64, 128), float32] */, %stage2_unit2_bn1_gamma: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit2_bn1_beta: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit2_bn1_moving_mean: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit2_bn1_moving_var: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit2_conv1_weight: Tensor[(3, 3, 128, 128), float32] /* ty=Tensor[(3, 3, 128, 128), float32] */, %stage2_unit2_bn2_gamma: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit2_bn2_beta: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit2_bn2_moving_mean: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit2_bn2_moving_var: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage2_unit2_conv2_weight: Tensor[(3, 3, 128, 128), float32] /* ty=Tensor[(3, 3, 128, 128), float32] */, %stage3_unit1_bn1_gamma: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage3_unit1_bn1_beta: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage3_unit1_bn1_moving_mean: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage3_unit1_bn1_moving_var: Tensor[(128), float32] /* ty=Tensor[(128), float32] */, %stage3_unit1_conv1_weight: Tensor[(3, 3, 128, 256), float32] /* ty=Tensor[(3, 3, 128, 256), float32] */, %stage3_unit1_bn2_gamma: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit1_bn2_beta: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit1_bn2_moving_mean: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit1_bn2_moving_var: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit1_conv2_weight: Tensor[(3, 3, 256, 256), float32] /* ty=Tensor[(3, 3, 256, 256), float32] */, %stage3_unit1_sc_weight: Tensor[(1, 1, 128, 256), float32] /* ty=Tensor[(1, 1, 128, 256), float32] */, %stage3_unit2_bn1_gamma: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit2_bn1_beta: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit2_bn1_moving_mean: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit2_bn1_moving_var: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit2_conv1_weight: Tensor[(3, 3, 256, 256), float32] /* ty=Tensor[(3, 3, 256, 256), float32] */, %stage3_unit2_bn2_gamma: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit2_bn2_beta: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit2_bn2_moving_mean: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit2_bn2_moving_var: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage3_unit2_conv2_weight: Tensor[(3, 3, 256, 256), float32] /* ty=Tensor[(3, 3, 256, 256), float32] */, %stage4_unit1_bn1_gamma: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage4_unit1_bn1_beta: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage4_unit1_bn1_moving_mean: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage4_unit1_bn1_moving_var: Tensor[(256), float32] /* ty=Tensor[(256), float32] */, %stage4_unit1_conv1_weight: Tensor[(3, 3, 256, 512), float32] /* ty=Tensor[(3, 3, 256, 512), float32] */, %stage4_unit1_bn2_gamma: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit1_bn2_beta: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit1_bn2_moving_mean: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit1_bn2_moving_var: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit1_conv2_weight: Tensor[(3, 3, 512, 512), float32] /* ty=Tensor[(3, 3, 512, 512), float32] */, %stage4_unit1_sc_weight: Tensor[(1, 1, 256, 512), float32] /* ty=Tensor[(1, 1, 256, 512), float32] */, %stage4_unit2_bn1_gamma: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit2_bn1_beta: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit2_bn1_moving_mean: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit2_bn1_moving_var: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit2_conv1_weight: Tensor[(3, 3, 512, 512), float32] /* ty=Tensor[(3, 3, 512, 512), float32] */, %stage4_unit2_bn2_gamma: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit2_bn2_beta: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit2_bn2_moving_mean: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit2_bn2_moving_var: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %stage4_unit2_conv2_weight: Tensor[(3, 3, 512, 512), float32] /* ty=Tensor[(3, 3, 512, 512), float32] */, %bn1_gamma: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %bn1_beta: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %bn1_moving_mean: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %bn1_moving_var: Tensor[(512), float32] /* ty=Tensor[(512), float32] */, %fc1_weight: Tensor[(1000, 512), float32] /* ty=Tensor[(1000, 512), float32] */, %fc1_bias: Tensor[(1000), float32] /* ty=Tensor[(1000), float32] */) -> Tensor[(1, 1000), float32] {
+  %0 = add(%bn_data_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(3), float32] */;
+  %1 = sqrt(%0) /* ty=Tensor[(3), float32] */;
+  %2 = divide(1f /* ty=float32 */, %1) /* ty=Tensor[(3), float32] */;
+  %3 = negative(%bn_data_moving_mean) /* ty=Tensor[(3), float32] */;
+  %4 = multiply(%3, %2) /* ty=Tensor[(3), float32] */;
+  %5 = multiply(%data, %2) /* ty=Tensor[(1, 224, 224, 3), float32] */;
+  %6 = add(%4, %bn_data_beta) /* ty=Tensor[(3), float32] */;
+  %7 = add(%5, %6) /* ty=Tensor[(1, 224, 224, 3), float32] */;
+  %8 = add(%bn0_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(64), float32] */;
+  %9 = sqrt(%8) /* ty=Tensor[(64), float32] */;
+  %10 = divide(1f /* ty=float32 */, %9) /* ty=Tensor[(64), float32] */;
+  %11 = nn.conv2d(%7, %conv0_weight, strides=[2, 2], padding=[3, 3, 3, 3], channels=64, kernel_size=[7, 7], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 112, 112, 64), float32] */;
+  %12 = multiply(%10, %bn0_gamma) /* ty=Tensor[(64), float32] */;
+  %13 = negative(%bn0_moving_mean) /* ty=Tensor[(64), float32] */;
+  %14 = multiply(%13, %12) /* ty=Tensor[(64), float32] */;
+  %15 = multiply(%11, %12) /* ty=Tensor[(1, 112, 112, 64), float32] */;
+  %16 = add(%14, %bn0_beta) /* ty=Tensor[(64), float32] */;
+  %17 = add(%15, %16) /* ty=Tensor[(1, 112, 112, 64), float32] */;
+  %18 = nn.relu(%17) /* ty=Tensor[(1, 112, 112, 64), float32] */;
+  %19 = add(%stage1_unit1_bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(64), float32] */;
+  %20 = sqrt(%19) /* ty=Tensor[(64), float32] */;
+  %21 = divide(1f /* ty=float32 */, %20) /* ty=Tensor[(64), float32] */;
+  %22 = nn.max_pool2d(%18, pool_size=[3, 3], strides=[2, 2], padding=[1, 1, 1, 1], layout="NHWC") /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %23 = multiply(%21, %stage1_unit1_bn1_gamma) /* ty=Tensor[(64), float32] */;
+  %24 = negative(%stage1_unit1_bn1_moving_mean) /* ty=Tensor[(64), float32] */;
+  %25 = multiply(%24, %23) /* ty=Tensor[(64), float32] */;
+  %26 = multiply(%22, %23) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %27 = add(%25, %stage1_unit1_bn1_beta) /* ty=Tensor[(64), float32] */;
+  %28 = add(%26, %27) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %29 = nn.relu(%28) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %30 = add(%stage1_unit1_bn2_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(64), float32] */;
+  %31 = sqrt(%30) /* ty=Tensor[(64), float32] */;
+  %32 = divide(1f /* ty=float32 */, %31) /* ty=Tensor[(64), float32] */;
+  %33 = nn.conv2d(%29, %stage1_unit1_conv1_weight, padding=[1, 1, 1, 1], channels=64, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %34 = multiply(%32, %stage1_unit1_bn2_gamma) /* ty=Tensor[(64), float32] */;
+  %35 = negative(%stage1_unit1_bn2_moving_mean) /* ty=Tensor[(64), float32] */;
+  %36 = multiply(%35, %34) /* ty=Tensor[(64), float32] */;
+  %37 = multiply(%33, %34) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %38 = add(%36, %stage1_unit1_bn2_beta) /* ty=Tensor[(64), float32] */;
+  %39 = add(%37, %38) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %40 = nn.relu(%39) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %41 = nn.conv2d(%40, %stage1_unit1_conv2_weight, padding=[1, 1, 1, 1], channels=64, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %42 = nn.conv2d(%29, %stage1_unit1_sc_weight, padding=[0, 0, 0, 0], channels=64, kernel_size=[1, 1], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %43 = add(%stage1_unit2_bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(64), float32] */;
+  %44 = sqrt(%43) /* ty=Tensor[(64), float32] */;
+  %45 = divide(1f /* ty=float32 */, %44) /* ty=Tensor[(64), float32] */;
+  %46 = add(%41, %42) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %47 = multiply(%45, %stage1_unit2_bn1_gamma) /* ty=Tensor[(64), float32] */;
+  %48 = negative(%stage1_unit2_bn1_moving_mean) /* ty=Tensor[(64), float32] */;
+  %49 = multiply(%48, %47) /* ty=Tensor[(64), float32] */;
+  %50 = multiply(%46, %47) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %51 = add(%49, %stage1_unit2_bn1_beta) /* ty=Tensor[(64), float32] */;
+  %52 = add(%50, %51) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %53 = nn.relu(%52) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %54 = add(%stage1_unit2_bn2_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(64), float32] */;
+  %55 = sqrt(%54) /* ty=Tensor[(64), float32] */;
+  %56 = divide(1f /* ty=float32 */, %55) /* ty=Tensor[(64), float32] */;
+  %57 = nn.conv2d(%53, %stage1_unit2_conv1_weight, padding=[1, 1, 1, 1], channels=64, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %58 = multiply(%56, %stage1_unit2_bn2_gamma) /* ty=Tensor[(64), float32] */;
+  %59 = negative(%stage1_unit2_bn2_moving_mean) /* ty=Tensor[(64), float32] */;
+  %60 = multiply(%59, %58) /* ty=Tensor[(64), float32] */;
+  %61 = multiply(%57, %58) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %62 = add(%60, %stage1_unit2_bn2_beta) /* ty=Tensor[(64), float32] */;
+  %63 = add(%61, %62) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %64 = nn.relu(%63) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %65 = nn.conv2d(%64, %stage1_unit2_conv2_weight, padding=[1, 1, 1, 1], channels=64, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %66 = add(%stage2_unit1_bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(64), float32] */;
+  %67 = sqrt(%66) /* ty=Tensor[(64), float32] */;
+  %68 = divide(1f /* ty=float32 */, %67) /* ty=Tensor[(64), float32] */;
+  %69 = add(%65, %46) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %70 = multiply(%68, %stage2_unit1_bn1_gamma) /* ty=Tensor[(64), float32] */;
+  %71 = negative(%stage2_unit1_bn1_moving_mean) /* ty=Tensor[(64), float32] */;
+  %72 = multiply(%71, %70) /* ty=Tensor[(64), float32] */;
+  %73 = multiply(%69, %70) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %74 = add(%72, %stage2_unit1_bn1_beta) /* ty=Tensor[(64), float32] */;
+  %75 = add(%73, %74) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %76 = nn.relu(%75) /* ty=Tensor[(1, 56, 56, 64), float32] */;
+  %77 = add(%stage2_unit1_bn2_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(128), float32] */;
+  %78 = sqrt(%77) /* ty=Tensor[(128), float32] */;
+  %79 = divide(1f /* ty=float32 */, %78) /* ty=Tensor[(128), float32] */;
+  %80 = nn.conv2d(%76, %stage2_unit1_conv1_weight, strides=[2, 2], padding=[1, 1, 1, 1], channels=128, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %81 = multiply(%79, %stage2_unit1_bn2_gamma) /* ty=Tensor[(128), float32] */;
+  %82 = negative(%stage2_unit1_bn2_moving_mean) /* ty=Tensor[(128), float32] */;
+  %83 = multiply(%82, %81) /* ty=Tensor[(128), float32] */;
+  %84 = multiply(%80, %81) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %85 = add(%83, %stage2_unit1_bn2_beta) /* ty=Tensor[(128), float32] */;
+  %86 = add(%84, %85) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %87 = nn.relu(%86) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %88 = nn.conv2d(%87, %stage2_unit1_conv2_weight, padding=[1, 1, 1, 1], channels=128, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %89 = nn.conv2d(%76, %stage2_unit1_sc_weight, strides=[2, 2], padding=[0, 0, 0, 0], channels=128, kernel_size=[1, 1], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %90 = add(%stage2_unit2_bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(128), float32] */;
+  %91 = sqrt(%90) /* ty=Tensor[(128), float32] */;
+  %92 = divide(1f /* ty=float32 */, %91) /* ty=Tensor[(128), float32] */;
+  %93 = add(%88, %89) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %94 = multiply(%92, %stage2_unit2_bn1_gamma) /* ty=Tensor[(128), float32] */;
+  %95 = negative(%stage2_unit2_bn1_moving_mean) /* ty=Tensor[(128), float32] */;
+  %96 = multiply(%95, %94) /* ty=Tensor[(128), float32] */;
+  %97 = multiply(%93, %94) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %98 = add(%96, %stage2_unit2_bn1_beta) /* ty=Tensor[(128), float32] */;
+  %99 = add(%97, %98) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %100 = nn.relu(%99) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %101 = add(%stage2_unit2_bn2_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(128), float32] */;
+  %102 = sqrt(%101) /* ty=Tensor[(128), float32] */;
+  %103 = divide(1f /* ty=float32 */, %102) /* ty=Tensor[(128), float32] */;
+  %104 = nn.conv2d(%100, %stage2_unit2_conv1_weight, padding=[1, 1, 1, 1], channels=128, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %105 = multiply(%103, %stage2_unit2_bn2_gamma) /* ty=Tensor[(128), float32] */;
+  %106 = negative(%stage2_unit2_bn2_moving_mean) /* ty=Tensor[(128), float32] */;
+  %107 = multiply(%106, %105) /* ty=Tensor[(128), float32] */;
+  %108 = multiply(%104, %105) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %109 = add(%107, %stage2_unit2_bn2_beta) /* ty=Tensor[(128), float32] */;
+  %110 = add(%108, %109) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %111 = nn.relu(%110) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %112 = nn.conv2d(%111, %stage2_unit2_conv2_weight, padding=[1, 1, 1, 1], channels=128, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %113 = add(%stage3_unit1_bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(128), float32] */;
+  %114 = sqrt(%113) /* ty=Tensor[(128), float32] */;
+  %115 = divide(1f /* ty=float32 */, %114) /* ty=Tensor[(128), float32] */;
+  %116 = add(%112, %93) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %117 = multiply(%115, %stage3_unit1_bn1_gamma) /* ty=Tensor[(128), float32] */;
+  %118 = negative(%stage3_unit1_bn1_moving_mean) /* ty=Tensor[(128), float32] */;
+  %119 = multiply(%118, %117) /* ty=Tensor[(128), float32] */;
+  %120 = multiply(%116, %117) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %121 = add(%119, %stage3_unit1_bn1_beta) /* ty=Tensor[(128), float32] */;
+  %122 = add(%120, %121) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %123 = nn.relu(%122) /* ty=Tensor[(1, 28, 28, 128), float32] */;
+  %124 = add(%stage3_unit1_bn2_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(256), float32] */;
+  %125 = sqrt(%124) /* ty=Tensor[(256), float32] */;
+  %126 = divide(1f /* ty=float32 */, %125) /* ty=Tensor[(256), float32] */;
+  %127 = nn.conv2d(%123, %stage3_unit1_conv1_weight, strides=[2, 2], padding=[1, 1, 1, 1], channels=256, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %128 = multiply(%126, %stage3_unit1_bn2_gamma) /* ty=Tensor[(256), float32] */;
+  %129 = negative(%stage3_unit1_bn2_moving_mean) /* ty=Tensor[(256), float32] */;
+  %130 = multiply(%129, %128) /* ty=Tensor[(256), float32] */;
+  %131 = multiply(%127, %128) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %132 = add(%130, %stage3_unit1_bn2_beta) /* ty=Tensor[(256), float32] */;
+  %133 = add(%131, %132) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %134 = nn.relu(%133) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %135 = nn.conv2d(%134, %stage3_unit1_conv2_weight, padding=[1, 1, 1, 1], channels=256, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %136 = nn.conv2d(%123, %stage3_unit1_sc_weight, strides=[2, 2], padding=[0, 0, 0, 0], channels=256, kernel_size=[1, 1], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %137 = add(%stage3_unit2_bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(256), float32] */;
+  %138 = sqrt(%137) /* ty=Tensor[(256), float32] */;
+  %139 = divide(1f /* ty=float32 */, %138) /* ty=Tensor[(256), float32] */;
+  %140 = add(%135, %136) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %141 = multiply(%139, %stage3_unit2_bn1_gamma) /* ty=Tensor[(256), float32] */;
+  %142 = negative(%stage3_unit2_bn1_moving_mean) /* ty=Tensor[(256), float32] */;
+  %143 = multiply(%142, %141) /* ty=Tensor[(256), float32] */;
+  %144 = multiply(%140, %141) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %145 = add(%143, %stage3_unit2_bn1_beta) /* ty=Tensor[(256), float32] */;
+  %146 = add(%144, %145) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %147 = nn.relu(%146) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %148 = add(%stage3_unit2_bn2_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(256), float32] */;
+  %149 = sqrt(%148) /* ty=Tensor[(256), float32] */;
+  %150 = divide(1f /* ty=float32 */, %149) /* ty=Tensor[(256), float32] */;
+  %151 = nn.conv2d(%147, %stage3_unit2_conv1_weight, padding=[1, 1, 1, 1], channels=256, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %152 = multiply(%150, %stage3_unit2_bn2_gamma) /* ty=Tensor[(256), float32] */;
+  %153 = negative(%stage3_unit2_bn2_moving_mean) /* ty=Tensor[(256), float32] */;
+  %154 = multiply(%153, %152) /* ty=Tensor[(256), float32] */;
+  %155 = multiply(%151, %152) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %156 = add(%154, %stage3_unit2_bn2_beta) /* ty=Tensor[(256), float32] */;
+  %157 = add(%155, %156) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %158 = nn.relu(%157) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %159 = nn.conv2d(%158, %stage3_unit2_conv2_weight, padding=[1, 1, 1, 1], channels=256, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %160 = add(%stage4_unit1_bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(256), float32] */;
+  %161 = sqrt(%160) /* ty=Tensor[(256), float32] */;
+  %162 = divide(1f /* ty=float32 */, %161) /* ty=Tensor[(256), float32] */;
+  %163 = add(%159, %140) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %164 = multiply(%162, %stage4_unit1_bn1_gamma) /* ty=Tensor[(256), float32] */;
+  %165 = negative(%stage4_unit1_bn1_moving_mean) /* ty=Tensor[(256), float32] */;
+  %166 = multiply(%165, %164) /* ty=Tensor[(256), float32] */;
+  %167 = multiply(%163, %164) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %168 = add(%166, %stage4_unit1_bn1_beta) /* ty=Tensor[(256), float32] */;
+  %169 = add(%167, %168) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %170 = nn.relu(%169) /* ty=Tensor[(1, 14, 14, 256), float32] */;
+  %171 = add(%stage4_unit1_bn2_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(512), float32] */;
+  %172 = sqrt(%171) /* ty=Tensor[(512), float32] */;
+  %173 = divide(1f /* ty=float32 */, %172) /* ty=Tensor[(512), float32] */;
+  %174 = nn.conv2d(%170, %stage4_unit1_conv1_weight, strides=[2, 2], padding=[1, 1, 1, 1], channels=512, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %175 = multiply(%173, %stage4_unit1_bn2_gamma) /* ty=Tensor[(512), float32] */;
+  %176 = negative(%stage4_unit1_bn2_moving_mean) /* ty=Tensor[(512), float32] */;
+  %177 = multiply(%176, %175) /* ty=Tensor[(512), float32] */;
+  %178 = multiply(%174, %175) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %179 = add(%177, %stage4_unit1_bn2_beta) /* ty=Tensor[(512), float32] */;
+  %180 = add(%178, %179) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %181 = nn.relu(%180) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %182 = nn.conv2d(%181, %stage4_unit1_conv2_weight, padding=[1, 1, 1, 1], channels=512, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %183 = nn.conv2d(%170, %stage4_unit1_sc_weight, strides=[2, 2], padding=[0, 0, 0, 0], channels=512, kernel_size=[1, 1], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %184 = add(%stage4_unit2_bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(512), float32] */;
+  %185 = sqrt(%184) /* ty=Tensor[(512), float32] */;
+  %186 = divide(1f /* ty=float32 */, %185) /* ty=Tensor[(512), float32] */;
+  %187 = add(%182, %183) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %188 = multiply(%186, %stage4_unit2_bn1_gamma) /* ty=Tensor[(512), float32] */;
+  %189 = negative(%stage4_unit2_bn1_moving_mean) /* ty=Tensor[(512), float32] */;
+  %190 = multiply(%189, %188) /* ty=Tensor[(512), float32] */;
+  %191 = multiply(%187, %188) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %192 = add(%190, %stage4_unit2_bn1_beta) /* ty=Tensor[(512), float32] */;
+  %193 = add(%191, %192) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %194 = nn.relu(%193) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %195 = add(%stage4_unit2_bn2_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(512), float32] */;
+  %196 = sqrt(%195) /* ty=Tensor[(512), float32] */;
+  %197 = divide(1f /* ty=float32 */, %196) /* ty=Tensor[(512), float32] */;
+  %198 = nn.conv2d(%194, %stage4_unit2_conv1_weight, padding=[1, 1, 1, 1], channels=512, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %199 = multiply(%197, %stage4_unit2_bn2_gamma) /* ty=Tensor[(512), float32] */;
+  %200 = negative(%stage4_unit2_bn2_moving_mean) /* ty=Tensor[(512), float32] */;
+  %201 = multiply(%200, %199) /* ty=Tensor[(512), float32] */;
+  %202 = multiply(%198, %199) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %203 = add(%201, %stage4_unit2_bn2_beta) /* ty=Tensor[(512), float32] */;
+  %204 = add(%202, %203) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %205 = nn.relu(%204) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %206 = nn.conv2d(%205, %stage4_unit2_conv2_weight, padding=[1, 1, 1, 1], channels=512, kernel_size=[3, 3], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %207 = add(%bn1_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(512), float32] */;
+  %208 = sqrt(%207) /* ty=Tensor[(512), float32] */;
+  %209 = divide(1f /* ty=float32 */, %208) /* ty=Tensor[(512), float32] */;
+  %210 = add(%206, %187) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %211 = multiply(%209, %bn1_gamma) /* ty=Tensor[(512), float32] */;
+  %212 = negative(%bn1_moving_mean) /* ty=Tensor[(512), float32] */;
+  %213 = multiply(%212, %211) /* ty=Tensor[(512), float32] */;
+  %214 = multiply(%210, %211) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %215 = add(%213, %bn1_beta) /* ty=Tensor[(512), float32] */;
+  %216 = add(%214, %215) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %217 = nn.relu(%216) /* ty=Tensor[(1, 7, 7, 512), float32] */;
+  %218 = nn.global_avg_pool2d(%217, layout="NHWC") /* ty=Tensor[(1, 1, 1, 512), float32] */;
+  %219 = nn.batch_flatten(%218) /* ty=Tensor[(1, 512), float32] */;
+  %220 = nn.dense(%219, %fc1_weight, units=1000) /* ty=Tensor[(1, 1000), float32] */;
+  %221 = nn.bias_add(%220, %fc1_bias, axis=-1) /* ty=Tensor[(1, 1000), float32] */;
+  nn.softmax(%221) /* ty=Tensor[(1, 1000), float32] */
+}
+
+Using json path: /root/work/tvm-ansor/gallery/logs_json/single-resnet_18/(1,224,224,3)-1013_0358.json
+Lowering..
+One or more operators have not been tuned. Please tune your model for better performance. Use DEBUG logging level to see more details.
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Making DAG, key ..
+Begin tuning...
+Get devices for measurement successfully!
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |            - |              - |      0 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: - ms	Trials: 0	Used time : 0 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Generate Sketches		#s: 4
+Sample Initial Population	#s: 2048	fail_ct: 0	Time elapsed: 1827.13
+GA Iter: 0	Max score: -0.0000	Min score: -inf	#Pop: 128	#M+: 0	#M-: 0
+GA Iter: 4	Max score: -0.0000	Min score: -inf	#Pop: 128	#M+: 1399	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 7704.75
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T
+.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T.T
+Time elapsed for measurement: 71.34 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
