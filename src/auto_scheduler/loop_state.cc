@@ -352,7 +352,7 @@ int State::rfactor(int stage_id, const Iterator& it, int factor_iter_id, const C
 
 // Print stage to ostream
 void PrintStage(std::ostream* os, int stage_id, const State& state, size_t base_indent,
-                bool delete_trivial_loop) {
+                bool delete_trivial_loop, bool show_dag) {
   const Stage& stage = state->stages[stage_id];
 
   if (stage->attrs.auto_unroll_max_step != 0) {
@@ -393,7 +393,7 @@ void PrintStage(std::ostream* os, int stage_id, const State& state, size_t base_
       if (pair != state->attach_map->iter_to_attached_stages.end()) {
         // Print the attached stage
         for (const auto& attach_stage_id : pair->second) {
-          PrintStage(os, attach_stage_id, state, base_indent + indent, delete_trivial_loop);
+          PrintStage(os, attach_stage_id, state, base_indent + indent, delete_trivial_loop, show_dag);
         }
       }
     }
@@ -402,11 +402,15 @@ void PrintStage(std::ostream* os, int stage_id, const State& state, size_t base_
   for (size_t j = 0; j < base_indent + indent; ++j) {
     *os << " ";
   }
+  if (show_dag) {
+    *os << stage->op->name << " = " << stage->op << "\n";
+  } else {
   *os << stage->op->name << " = ...\n";
+  }
 }
 
 // Print state to ostream
-void PrintState(std::ostream* os, const State& state, bool delete_trivial_loop) {
+void PrintState(std::ostream* os, const State& state, bool delete_trivial_loop, bool show_dag) {
   // Gather placeholders
   Array<String> placeholders;
   for (const auto& stage : state->stages) {
@@ -431,7 +435,7 @@ void PrintState(std::ostream* os, const State& state, bool delete_trivial_loop) 
       continue;
     } else if (stage->op_type == StageKind::kCompute) {
       if (stage->compute_at == ComputeAtKind::kRoot) {
-        PrintStage(os, i, state, 0, delete_trivial_loop);
+        PrintStage(os, i, state, 0, delete_trivial_loop, show_dag);
       }
     } else {
       LOG(FATAL) << "Invalid op type";
@@ -453,7 +457,7 @@ TVM_STATIC_IR_FUNCTOR(ReprPrinter, vtable)
 
 TVM_STATIC_IR_FUNCTOR(ReprPrinter, vtable)
     .set_dispatch<StateNode>([](const ObjectRef& ref, ReprPrinter* p) {
-      PrintState(&p->stream, tvm::Downcast<State>(ref), true);
+      PrintState(&p->stream, tvm::Downcast<State>(ref), false);
     });
 
 /********** State interface API for ffi **********/

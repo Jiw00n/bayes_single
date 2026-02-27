@@ -404,12 +404,11 @@ Array<State> SketchPolicyNode::SampleInitPopulation(const Array<State>& sketches
   while (static_cast<int>(out_states.size()) < sample_init_min_pop_) {
     std::vector<State> temp_states(population);
 
-
-
     // 원본
     // ---------------------------------------------------------------------
 
     // Sample a batch of states randomly
+    
     support::parallel_for(0, population, [this, &temp_states, &sketches, &rand_gens](int index) {
       // Randomly choose a sketch
       State tmp_s = sketches[(rand_gens[index])() % sketches.size()];
@@ -438,7 +437,34 @@ Array<State> SketchPolicyNode::SampleInitPopulation(const Array<State>& sketches
     
 
     // 실험용
+    // -exec call InferboundAndPrint_(this, &tmp_s)
     // ======================================================================
+    // int index = 0;
+    
+    // std::cout << "Sketch : \n";
+    // DBG_PrintState(sketches[0], false, true);
+
+    // while(index < population){
+    //   State tmp_s = sketches[0];
+    //   // init fill tile size
+    //   auto validation0 = init_rules[0]->Apply(this, &tmp_s, &rand_gens[index]);
+    //   if (PopulationGenerationRule::ResultKind::kInvalid == validation0) continue;
+      
+    //   // init thread bind
+    //   auto validation1 = init_rules[1]->Apply(this, &tmp_s, &rand_gens[index]);
+    //   if (PopulationGenerationRule::ResultKind::kInvalid == validation1) continue;
+
+    //   // init unroll
+    //   auto validation2 = init_rules[2]->Apply(this, &tmp_s, &rand_gens[index]);
+    //   if (PopulationGenerationRule::ResultKind::kInvalid == validation2) continue;
+
+    //   temp_states[index] = std::move(tmp_s);
+    //   index++;
+    // }
+
+
+
+
   //   State tmp_s = sketches[0];
   //   bool valid = true;
   //   for (int index = 0 ; index < 10; index++){
@@ -542,7 +568,10 @@ Array<State> SketchPolicyNode::SampleInitPopulation(const Array<State>& sketches
 
       for (size_t i = 0; i < cand_states.size(); i++) {
         const auto state_str = cand_states[i].ToStr();
-        if (pop_scores[i] > -1e10 && explored_state_strs.count(state_str) == 0) {
+
+        // GDB
+        // if (pop_scores[i] > -1e10 && explored_state_strs.count(state_str) == 0) {
+        if (explored_state_strs.count(state_str) == 0) {
           explored_state_strs.insert(state_str);
           out_states.push_back(std::move(cand_states[i]));
           unchange_cnt = 0;  // Reset the counter once we found a valid state
@@ -609,6 +638,8 @@ Array<State> SketchPolicyNode::EvolutionarySearch(const Array<State>& init_popul
 
   // A heap to keep the best states during evolution
   using StateHeapItem = std::pair<State, float>;
+
+  // cmp 조건에 맞게 min heap이 구성됨
   auto cmp = [](const StateHeapItem& left, const StateHeapItem& right) {
     return left.second > right.second;
   };
@@ -771,6 +802,182 @@ Array<MeasureInput> SketchPolicyNode::PickStatesWithEpsGreedy(const Array<State>
   return inputs;
 }
 
+
+Array<State> SketchPolicyNode::SampleInitPop_Rule_tgt(const Array<State>& sketches, int target_rule) {
+  // Use this population as the parallel degree to do sampling
+  int population = 1;
+
+  auto tic_begin = std::chrono::high_resolution_clock::now();
+
+  int fail_ct = 0;
+  Array<State> out_states;
+  std::vector<std::mt19937> rand_gens;
+  rand_gens.reserve(population);
+  for (int i = 0; i < population; i++) {
+    rand_gens.push_back(std::mt19937(rand_gen()));
+  }
+
+  std::unordered_set<std::string> explored_state_strs;
+  size_t iter = 1;
+  size_t unchange_cnt = 0;
+
+  // 1, 12, 13, 123
+  std::vector<int> target_init_rules;
+  target_init_rules.push_back(0); // fill tile size
+  if (target_rule == 12 || target_rule == 123){
+    target_init_rules.push_back(1);
+  }
+  if (target_rule == 13 || target_rule == 123){
+    target_init_rules.push_back(2);
+  }
+  
+
+
+
+  while (static_cast<int>(out_states.size()) < 1) {
+    std::vector<State> temp_states(population);
+
+
+    support::parallel_for(0, population, [this, &temp_states, &sketches, &rand_gens, &target_init_rules](int index) {
+      // Randomly choose a sketch
+      State tmp_s = sketches[0];
+      // Apply random annotation rules one by one
+      bool valid = true;
+      for (const int rule_idx : target_init_rules) {
+        const auto&rule = init_rules[rule_idx];
+        if (rule->Apply(this, &tmp_s, &rand_gens[index]) ==
+            PopulationGenerationRule::ResultKind::kInvalid) {
+          valid = false;
+          break;
+        }
+      }
+      if (valid) {
+        temp_states[index] = std::move(tmp_s);
+      }
+    });
+    // 실험용
+    // -exec call InferboundAndPrint_(this, &tmp_s)
+    // ======================================================================
+    // int index = 0;
+    // while(index < population){
+    //   State tmp_s = sketches[0];
+    //   // Apply random annotation rules one by one
+    //   bool valid = false;
+
+    //   // init fill tile size
+    //   if (target_rule == 1 || target_rule == 12 || target_rule == 13 || target_rule == 123){
+    //     while (!valid) {
+    //       auto validation = init_rules[0]->Apply(this, &tmp_s, &rand_gens[index]);
+    //       valid = PopulationGenerationRule::ResultKind::kValid == validation ? true : false;
+    //     }
+    //     valid = false;
+    //   }
+      
+      
+    //   if (target_rule == 2 || target_rule == 12 || target_rule == 23 || target_rule == 123){
+    //   // init thread bind
+    //     while (!valid) {
+    //       auto validation = init_rules[1]->Apply(this, &tmp_s, &rand_gens[index]);
+    //       valid = PopulationGenerationRule::ResultKind::kValid == validation ? true : false;
+    //     }
+    //     valid = false;
+    //   }
+
+    //   // init unroll
+    //   if (target_rule == 3 || target_rule == 13 || target_rule == 23 || target_rule == 123){
+    //     while (!valid) {
+    //       auto validation = init_rules[2]->Apply(this, &tmp_s, &rand_gens[index]);
+    //       valid = PopulationGenerationRule::ResultKind::kValid == validation ? true : false;
+    //     }
+    //   }
+
+    //  temp_states[index] = std::move(tmp_s);
+    //  index++;
+    // }
+
+
+
+
+    // Filter out the states that were failed to apply initial rules
+    Array<State> cand_states;
+    for (auto tmp_s : temp_states) {
+      if (tmp_s.defined()) {
+        cand_states.push_back(std::move(tmp_s));
+      } else {
+        fail_ct++;
+      }
+    }
+
+    unchange_cnt++;
+    if (!cand_states.empty()) {
+      // Run the cost model to make filter out states that failed to extract features.
+      // This may happen due to illegal schedules or the schedules that uses too much
+      // memory on GPU.
+      std::vector<float> pop_scores;
+      pop_scores.reserve(cand_states.size());
+      cand_states = search_task->compute_dag.InferBound(cand_states);
+      PruneInvalidState(search_task, &cand_states);
+      program_cost_model->Predict(search_task, cand_states, &pop_scores);
+
+      for (size_t i = 0; i < cand_states.size(); i++) {
+        const auto state_str = cand_states[i].ToStr();
+        if (pop_scores[i] > -1e10 && explored_state_strs.count(state_str) == 0) {
+          explored_state_strs.insert(state_str);
+          out_states.push_back(std::move(cand_states[i]));
+          unchange_cnt = 0;  // Reset the counter once we found a valid state
+        } else {
+          fail_ct++;
+        }
+      }
+    }
+
+    if (iter % 5 == 0) {
+      double duration = std::chrono::duration_cast<std::chrono::duration<double>>(
+                            std::chrono::high_resolution_clock::now() - tic_begin)
+                            .count();
+      StdCout(verbose) << "Sample Iter: " << iter << std::fixed << std::setprecision(4)
+                       << "\t#Pop: " << out_states.size() << "\t#Target: " << sample_init_min_pop_
+                       << "\tfail_ct: " << fail_ct << "\tTime elapsed: " << std::fixed
+                       << std::setprecision(2) << duration << std::endl;
+    }
+
+    if (unchange_cnt == 5) {
+      // Reduce the target size to avoid too-long time in this phase if no valid state was found
+      // in the past iterations
+      if (sample_init_min_pop_ > 1) {
+        sample_init_min_pop_ /= 2;
+        StdCout(verbose) << "#Target has been reduced to " << sample_init_min_pop_
+                         << " due to too many failures or duplications" << std::endl;
+      }
+      unchange_cnt = 0;
+    }
+    iter++;
+  }
+
+  double duration = std::chrono::duration_cast<std::chrono::duration<double>>(
+                        std::chrono::high_resolution_clock::now() - tic_begin)
+                        .count();
+  StdCout(verbose) << "Sample Initial Population\t#s: " << out_states.size()
+                   << "\tfail_ct: " << fail_ct << "\tTime elapsed: " << std::fixed
+                   << std::setprecision(2) << duration << std::endl;
+  return out_states;
+}
+
+
+
+// -exec call InferboundAndPrint_(this, &tmp_s)
+void InferboundAndPrint_(const SketchPolicyNode* policy, State* state) {
+  State new_state = policy->search_task->compute_dag.InferBound(*state);
+  std::cout << "After InferBound: \n";
+  DBG_PrintState(*state, false, true);
+}
+
+
+
+
+
+
+
 /********** PreloadCustomSketchRule **********/
 TVM_REGISTER_OBJECT_TYPE(PreloadCustomSketchRuleNode);
 
@@ -814,6 +1021,21 @@ TVM_REGISTER_GLOBAL("auto_scheduler.SketchPolicyEvolutionarySearch")
       Array<State> states = policy->EvolutionarySearch(init_population, out_size);
       return states;
     });
+
+TVM_REGISTER_GLOBAL("auto_scheduler.SketchPolicySampleInitPop_Rule_tgt")
+.set_body_typed([](SketchPolicy policy, int target_rule) {
+  const Array<State>& sketches = policy->GenerateSketches();
+
+  Array<State> init_population = policy->SampleInitPop_Rule_tgt(sketches, target_rule);
+  return init_population;
+});
+
+TVM_REGISTER_GLOBAL("auto_scheduler.CustomPrintState_").set_body_typed([](const State& s, bool delete_trivial_loop, bool show_dag) {
+  std::ostringstream oss;
+  PrintState(&oss, s, delete_trivial_loop, show_dag);
+  return oss.str();
+});
+
 
 TVM_REGISTER_GLOBAL("auto_scheduler.PrintTitle").set_body_typed([](std::string title) {
   PrintTitle(title, 1);

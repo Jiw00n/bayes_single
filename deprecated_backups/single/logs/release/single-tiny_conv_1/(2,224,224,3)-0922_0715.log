@@ -1,0 +1,114 @@
+PYTHONPATH= /root/work/tvm-ansor/python
+TVM_LIBRARY_PATH= /root/work/tvm-ansor/build-release
+Release mode
+Getting network :  tiny_conv_1
+Log file : /root/work/tvm-ansor/gallery/logs_state/single-tiny_conv_1/(2,224,224,3)-0922_0715.json
+def @main(%data: Tensor[(2, 224, 224, 3), float32] /* ty=Tensor[(2, 224, 224, 3), float32] */, %conv0_weight: Tensor[(2, 2, 3, 64), float32] /* ty=Tensor[(2, 2, 3, 64), float32] */, %bn0_gamma: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_beta: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_moving_mean: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %bn0_moving_var: Tensor[(64), float32] /* ty=Tensor[(64), float32] */, %fc_weight: Tensor[(1000, 64), float32] /* ty=Tensor[(1000, 64), float32] */, %fc_bias: Tensor[(1000), float32] /* ty=Tensor[(1000), float32] */) -> Tensor[(2, 1000), float32] {
+  %0 = add(%bn0_moving_var, 2e-05f /* ty=float32 */) /* ty=Tensor[(64), float32] */;
+  %1 = sqrt(%0) /* ty=Tensor[(64), float32] */;
+  %2 = divide(1f /* ty=float32 */, %1) /* ty=Tensor[(64), float32] */;
+  %3 = nn.conv2d(%data, %conv0_weight, padding=[1, 1, 1, 1], channels=64, kernel_size=[2, 2], data_layout="NHWC", kernel_layout="HWIO") /* ty=Tensor[(2, 225, 225, 64), float32] */;
+  %4 = multiply(%2, %bn0_gamma) /* ty=Tensor[(64), float32] */;
+  %5 = negative(%bn0_moving_mean) /* ty=Tensor[(64), float32] */;
+  %6 = multiply(%5, %4) /* ty=Tensor[(64), float32] */;
+  %7 = multiply(%3, %4) /* ty=Tensor[(2, 225, 225, 64), float32] */;
+  %8 = add(%6, %bn0_beta) /* ty=Tensor[(64), float32] */;
+  %9 = add(%7, %8) /* ty=Tensor[(2, 225, 225, 64), float32] */;
+  %10 = nn.relu(%9) /* ty=Tensor[(2, 225, 225, 64), float32] */;
+  %11 = nn.global_avg_pool2d(%10, layout="NHWC") /* ty=Tensor[(2, 1, 1, 64), float32] */;
+  %12 = nn.batch_flatten(%11) /* ty=Tensor[(2, 64), float32] */;
+  %13 = nn.dense(%12, %fc_weight, units=1000) /* ty=Tensor[(2, 1000), float32] */;
+  %14 = nn.bias_add(%13, %fc_bias, axis=-1) /* ty=Tensor[(2, 1000), float32] */;
+  nn.softmax(%14) /* ty=Tensor[(2, 1000), float32] */
+}
+
+Lowering..
+One or more operators have not been tuned. Please tune your model for better performance. Use DEBUG logging level to see more details.
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Multiple anchors
+Making DAG, key ..
+Begin tuning...
+Get devices for measurement successfully!
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |            - |              - |      0 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: - ms	Trials: 0	Used time : 0 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Generate Sketches		#s: 4
+Sample Iter: 5	#Pop: 28	#Target: 50	fail_ct: 10212	Time elapsed: 15.50
+Sample Initial Population	#s: 51	fail_ct: 18381	Time elapsed: 27.94
+GA Iter: 0	Max score: 0.9819	Min score: 0.0100	#Pop: 51	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 1.0000	Min score: 0.9831	#Pop: 128	#M+: 1390	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 94.09
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+.E...............................
+*******************************................................
+********************************Time elapsed for measurement: 115.82 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.65 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.647 |          -0.00 |     64 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.647 ms	Trials: 64	Used time : 239 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Iter: 5	#Pop: 32	#Target: 50	fail_ct: 10208	Time elapsed: 15.63
+Sample Initial Population	#s: 51	fail_ct: 18381	Time elapsed: 28.12
+GA Iter: 0	Max score: 0.9993	Min score: 0.0043	#Pop: 51	#M+: 0	#M-: 0
+GA Iter: 4	Max score: 0.9999	Min score: 0.9831	#Pop: 128	#M+: 1396	#M-: 0
+EvolutionarySearch		#s: 128	Time elapsed: 95.59
+----------------------------------------------------------------------
+------------------------------  [ Measure ]
+----------------------------------------------------------------------
+Get 64 programs to measure:
+...............................T.T
+******************************...E.............................T
+******************************Time elapsed for measurement: 119.97 s
+----------------------------------------------------------------------
+------------------------------  [ Train cost model ]
+----------------------------------------------------------------------
+Time elapsed for training: 0.68 s
+----------------------------------------------------------------------
+------------------------------  [ Task Scheduler ]
+----------------------------------------------------------------------
+|  ID  |                       Task Description                        | Latency (ms) | Speed (GFLOPS) | Trials |
+-----------------------------------------------------------------------------------------------------------------
+|    0 |                                                               |        0.642 |          -0.00 |    128 |
+-----------------------------------------------------------------------------------------------------------------
+Estimated total latency: 0.642 ms	Trials: 128	Used time : 484 s	Next ID: 0	
+----------------------------------------------------------------------
+------------------------------  [ Search ]
+----------------------------------------------------------------------
+Sample Iter: 5	#Pop: 0	#Target: 50	fail_ct: 10240	Time elapsed: 15.66
+#Target has been reduced to 25 due to too many failures or duplications
+Sample Iter: 10	#Pop: 0	#Target: 25	fail_ct: 20480	Time elapsed: 31.15
+#Target has been reduced to 12 due to too many failures or duplications
+Sample Iter: 15	#Pop: 0	#Target: 12	fail_ct: 30720	Time elapsed: 46.81
+#Target has been reduced to 6 due to too many failures or duplications
+Sample Iter: 20	#Pop: 0	#Target: 6	fail_ct: 40960	Time elapsed: 61.98
+#Target has been reduced to 3 due to too many failures or duplications
+Sample Iter: 25	#Pop: 0	#Target: 3	fail_ct: 51200	Time elapsed: 77.27
+#Target has been reduced to 1 due to too many failures or duplications
+Sample Iter: 30	#Pop: 0	#Target: 1	fail_ct: 61440	Time elapsed: 93.00
+Sample Iter: 35	#Pop: 0	#Target: 1	fail_ct: 71680	Time elapsed: 108.37
+Sample Iter: 40	#Pop: 0	#Target: 1	fail_ct: 81920	Time elapsed: 124.18
+Sample Iter: 45	#Pop: 0	#Target: 1	fail_ct: 92160	Time elapsed: 139.58
+Sample Iter: 50	#Pop: 0	#Target: 1	fail_ct: 102400	Time elapsed: 155.30

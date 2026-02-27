@@ -1,0 +1,10 @@
+ElapsedTime(s)	248	EstimatedLatency(ms)	0.696	Trials	64
+ElapsedTime(s)	530	EstimatedLatency(ms)	0.688	Trials	128
+ElapsedTime(s)	762	EstimatedLatency(ms)	0.634	Trials	192
+ElapsedTime(s)	992	EstimatedLatency(ms)	0.634	Trials	256
+ElapsedTime(s)	1136	EstimatedLatency(ms)	0.634	Trials	320
+ElapsedTime(s)	1288	EstimatedLatency(ms)	0.614	Trials	384
+ElapsedTime(s)	1469	EstimatedLatency(ms)	0.610	Trials	448
+ElapsedTime(s)	1656	EstimatedLatency(ms)	0.608	Trials	512
+ElapsedTime(s)	1842	EstimatedLatency(ms)	0.608	Trials	576
+ElapsedTime(s)	2013	EstimatedLatency(ms)	0.608	Trials	640

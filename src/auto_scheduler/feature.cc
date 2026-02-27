@@ -629,6 +629,7 @@ class PerStoreFeatureExtractor : public StmtExprVisitor {
         plen = &vthread_len_;
       }
 
+      // extent 저장
       int extent_before = *plen;
       if (node->attr_key == tir::attr::thread_extent) {
         *plen = extent;
@@ -645,6 +646,8 @@ class PerStoreFeatureExtractor : public StmtExprVisitor {
       for_loop_stack_.push_back(fake_for_node.as<ForNode>());
       variable_definition_stack_.push_back({});
       StmtExprVisitor::VisitStmt_(node);
+
+      // for문 같은 statement가 같은 레벨에 있을 수 있기 때문에 pop해주고, extent 나눠줌
       variable_definition_stack_.pop_back();
       for_loop_stack_.pop_back();
       outer_loop_prod_ /= extent;
@@ -663,6 +666,9 @@ class PerStoreFeatureExtractor : public StmtExprVisitor {
   }
 
   void VisitStmt_(const ForNode* node) final {
+    // ana_ : 수식 해석기 (arith::analyzer)
+      // loop_var이 min-extent 안에서 돈다는 것을 기록
+      // 이후 루프 내부의 계산을 단순화하거나, buffer access의 feature를 계산할 때 사용
     ana_.Bind(node->loop_var, Range::FromMinExtent(node->min, node->extent));
     int64_t loop_extent = GetLoopExtent(node, ana_);
 
@@ -675,8 +681,15 @@ class PerStoreFeatureExtractor : public StmtExprVisitor {
     }
 
     outer_loop_prod_ *= loop_extent;
+
+    // loop nest 추적
     for_loop_stack_.push_back(node);
+    // loop 안에서 정의된 variable 추적
     variable_definition_stack_.push_back({});
+
+    // StmtExprVisitor의 VisitStmt_를 호출해서 body를 방문
+    // 그렇게 자식 노드들을 방문
+      // for문은 min(expr), extent(expr), body(stmt)를 방문
     StmtExprVisitor::VisitStmt_(node);
     variable_definition_stack_.pop_back();
     for_loop_stack_.pop_back();
@@ -698,6 +711,7 @@ class PerStoreFeatureExtractor : public StmtExprVisitor {
     StmtExprVisitor::VisitExpr_(node);
   }
 
+  // bufferstore에서 feature를 추출함
   void VisitStmt_(const BufferStoreNode* node) final {
     // Store buffer shape/dtype. It may already be stored.
     buffer_shapes[node->buffer->data] = node->buffer->shape;

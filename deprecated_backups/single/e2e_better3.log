@@ -1,0 +1,61 @@
+PYTHONPATH= /root/work/tvm-ansor/python
+TVM_LIBRARY_PATH= /root/work/tvm-ansor/build-release
+Release mode
+Extract tasks...
+Load tasks from /root/work/tvm-ansor/gallery/ansor_tasks_pkl/resnet_18-(1,224,224,3).pkl
+1 * Task 0  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_2 : ["1097323f3970e5c881ad3a0028ca79cb", [1, 14, 14, 256], [4, 4, 256, 256], [1, 1, 1, 256], [1, 14, 14, 256]])
+1 * Task 1  (vm_mod_fused_nn_conv2d : ["2d10de6646307f0e3e5cf4b31c20e69b", [1, 56, 56, 64], [1, 1, 64, 64], [1, 56, 56, 64]])
+1 * Task 2  (vm_mod_fused_nn_conv2d_add_nn_relu_1 : ["07f9fcad27bdd3233f86fe35a5185d33", [1, 56, 56, 64], [3, 3, 64, 128], [1, 1, 1, 128], [1, 28, 28, 128]])
+1 * Task 3  (vm_mod_fused_nn_dense_add : ["08f7449d79e570b7274174709e5e5e01", [1, 512], [1000, 512], [1, 1000], [1, 1000]])
+1 * Task 4  (vm_mod_fused_nn_global_avg_pool2d : ["8c53ca2904398da2889aa7508082d7bb", [1, 7, 7, 512], [1, 1, 1, 512]])
+1 * Task 5  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_3 : ["d78e8eb6021c4cdda0ad7775d10f751a", [1, 7, 7, 512], [4, 4, 512, 512], [1, 7, 7, 512], [1, 7, 7, 512]])
+1 * Task 6  (vm_mod_fused_nn_conv2d_3 : ["0fad1b42d0d33418e0a8d15d3bbad3c9", [1, 14, 14, 256], [1, 1, 256, 512], [1, 7, 7, 512]])
+1 * Task 7  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_1 : ["25577781e50c611c2e45e73c1cb3a6ca", [1, 28, 28, 128], [4, 4, 128, 128], [1, 28, 28, 128], [1, 28, 28, 128]])
+1 * Task 8  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_3 : ["40b1cf1fd37b0ef111b3cc0247302508", [1, 7, 7, 512], [4, 4, 512, 512], [1, 1, 1, 512], [1, 7, 7, 512]])
+1 * Task 9  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_add_nn_relu_1 : ["f19692ed81d032b1697c08adee62f9a5", [1, 28, 28, 128], [4, 4, 128, 128], [1, 28, 28, 128], [1, 1, 1, 128], [1, 28, 28, 128]])
+1 * Task 10  (vm_mod_fused_nn_conv2d_add_nn_relu : ["07f9fcad27bdd3233f86fe35a5185d33", [1, 224, 224, 3], [7, 7, 3, 64], [1, 1, 1, 64], [1, 112, 112, 64]])
+1 * Task 11  (vm_mod_fused_nn_conv2d_1 : ["0fad1b42d0d33418e0a8d15d3bbad3c9", [1, 56, 56, 64], [1, 1, 64, 128], [1, 28, 28, 128]])
+1 * Task 12  (vm_mod_fused_nn_max_pool2d_add_nn_relu : ["6d012ba18a086c11ee2b85c7324e16f2", [1, 112, 112, 64], [1, 1, 1, 64], [1, 56, 56, 64]])
+1 * Task 13  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu_1 : ["0bcf718c0e6566bcd6c3b1437a3b6291", [1, 28, 28, 128], [4, 4, 128, 128], [1, 1, 1, 128], [1, 28, 28, 128]])
+1 * Task 14  (vm_mod_fused_nn_conv2d_add_nn_relu_3 : ["07f9fcad27bdd3233f86fe35a5185d33", [1, 14, 14, 256], [3, 3, 256, 512], [1, 1, 1, 512], [1, 7, 7, 512]])
+1 * Task 15  (vm_mod_fused_nn_softmax : ["7d79c516e212fe1d73f5dbb90eaca2cf", [1, 1000], [1, 1000]])
+1 * Task 16  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_add_nn_relu_2 : ["64b7ce5264a64cb340d78b444b0325e6", [1, 14, 14, 256], [4, 4, 256, 256], [1, 14, 14, 256], [1, 1, 1, 256], [1, 14, 14, 256]])
+1 * Task 17  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add : ["10b8215aaf2e14d47d40b4093e6f41a0", [1, 56, 56, 64], [6, 6, 64, 64], [1, 56, 56, 64], [1, 56, 56, 64]])
+1 * Task 18  (vm_mod_fused_nn_conv2d_2 : ["0fad1b42d0d33418e0a8d15d3bbad3c9", [1, 28, 28, 128], [1, 1, 128, 256], [1, 14, 14, 256]])
+1 * Task 19  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_2 : ["7f3fee61bc3c2604395f5d343b840b7c", [1, 14, 14, 256], [4, 4, 256, 256], [1, 14, 14, 256], [1, 14, 14, 256]])
+1 * Task 20  (vm_mod_fused_nn_conv2d_add_nn_relu_2 : ["07f9fcad27bdd3233f86fe35a5185d33", [1, 28, 28, 128], [3, 3, 128, 256], [1, 1, 1, 256], [1, 14, 14, 256]])
+1 * Task 21  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_add_nn_relu : ["6c4f6234946e16bcf9e48bdf289f9200", [1, 56, 56, 64], [6, 6, 64, 64], [1, 56, 56, 64], [1, 1, 1, 64], [1, 56, 56, 64]])
+2 * Task 22  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_nn_relu : ["7c2a4f1f432f81c44985590780dfb52d", [1, 56, 56, 64], [6, 6, 64, 64], [1, 1, 1, 64], [1, 56, 56, 64]])
+1 * Task 23  (vm_mod_fused_nn_contrib_conv2d_winograd_without_weight_transform_add_multiply_add_nn_re_a4e88f85cf7823fc_ : ["a3df19e5b88592ef5a9ce584a1ca3010", [1, 7, 7, 512], [4, 4, 512, 512], [1, 7, 7, 512], [1, 1, 1, 512], [1, 1, 1, 512], [1, 7, 7, 512]])
+Using json path: /root/work/tvm-ansor/gallery/logs_json/multi-resnet_18/resnet_18-B1.json
+
+===== Experiment 1 =====
+Selected workloads recorded cost (ms) : 0.0511 + 0.0062 + 0.0397 + 0.0113 + 0.0033 + 0.0569 + 0.0098 + 0.0352 + 0.0758 + 0.0391 + 0.0313 + 0.0069 + 0.0077 + 0.0394 + 0.0434 + 0.0063 + 0.0416 + 0.0314 + 0.0093 + 0.0497 + 0.0342 + 0.0388 + 0.0295 + 0.0508 = 0.7483 ms
+E2E costs (ms) : 0.8266
+
+===== Experiment 2 =====
+Selected workloads recorded cost (ms) : 0.0509 + 0.0073 + 0.0397 + 0.0158 + 0.0033 + 0.0570 + 0.0098 + 0.0476 + 0.0758 + 0.0403 + 0.0313 + 0.0065 + 0.0077 + 0.0403 + 0.0406 + 0.0063 + 0.0416 + 0.0314 + 0.0088 + 0.0497 + 0.0305 + 0.0348 + 0.0332 + 0.0510 = 0.7613 ms
+E2E costs (ms) : 0.8381
+
+===== Experiment 3 =====
+Selected workloads recorded cost (ms) : 0.0511 + 0.0073 + 0.0349 + 0.0158 + 0.0033 + 0.0541 + 0.0098 + 0.0352 + 0.0769 + 0.0295 + 0.0356 + 0.0053 + 0.0077 + 0.0339 + 0.0443 + 0.0063 + 0.0416 + 0.0314 + 0.0061 + 0.0497 + 0.0342 + 0.0332 + 0.0339 + 0.0508 = 0.7319 ms
+E2E costs (ms) : 0.8101
+
+===== Experiment 4 =====
+Selected workloads recorded cost (ms) : 0.0433 + 0.0073 + 0.0272 + 0.0150 + 0.0033 + 0.0554 + 0.0098 + 0.0341 + 0.0692 + 0.0391 + 0.0374 + 0.0069 + 0.0078 + 0.0339 + 0.0434 + 0.0063 + 0.0661 + 0.0314 + 0.0061 + 0.0539 + 0.0305 + 0.0332 + 0.0332 + 0.0515 = 0.7451 ms
+E2E costs (ms) : 0.8202
+
+===== Experiment 5 =====
+Selected workloads recorded cost (ms) : 0.0489 + 0.0073 + 0.0397 + 0.0150 + 0.0033 + 0.0554 + 0.0117 + 0.0352 + 0.0743 + 0.0391 + 0.0356 + 0.0065 + 0.0077 + 0.0394 + 0.0406 + 0.0063 + 0.0661 + 0.0314 + 0.0061 + 0.0540 + 0.0342 + 0.0388 + 0.0308 + 0.0508 = 0.7780 ms
+E2E costs (ms) : 0.8598
+
+===== Experiment 6 =====
+Selected workloads recorded cost (ms) : 0.0505 + 0.0073 + 0.0397 + 0.0113 + 0.0033 + 0.0541 + 0.0098 + 0.0352 + 0.0769 + 0.0295 + 0.0356 + 0.0065 + 0.0078 + 0.0394 + 0.0444 + 0.0063 + 0.0680 + 0.0314 + 0.0061 + 0.0540 + 0.0342 + 0.0332 + 0.0309 + 0.0508 = 0.7661 ms
+E2E costs (ms) : 0.8465
+
+===== Experiment 7 =====
+Selected workloads recorded cost (ms) : 0.0511 + 0.0073 + 0.0272 + 0.0150 + 0.0033 + 0.0554 + 0.0117 + 0.0341 + 0.0790 + 0.0403 + 0.0374 + 0.0069 + 0.0077 + 0.0394 + 0.0406 + 0.0063 + 0.0680 + 0.0314 + 0.0061 + 0.0540 + 0.0342 + 0.0332 + 0.0295 + 0.0503 = 0.7693 ms
+E2E costs (ms) : 0.8425
+
+===== Experiment 8 =====
+Selected workloads recorded cost (ms) : 0.0433 + 0.0062 + 0.0341 + 0.0113 + 0.0033 + 0.0554 + 0.0119 + 0.0341 + 0.0769 + 0.0295 + 0.0313 + 0.0053 + 0.0077 + 0.0339 + 0.0445 + 0.0063 + 0.0661 + 0.0314 + 0.0061 + 0.0541 + 0.0342 + 0.0388 + 0.0321 + 0.0508 = 0.7484 ms
